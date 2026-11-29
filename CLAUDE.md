@@ -32,6 +32,7 @@ BERACTF/
 ├── static/                   # Self-hosted JetBrains Mono (woff2) + fonts.css + OFL.txt
 ├── docs/                     # Help material shown on the /docs tab — drop files in here
 ├── games/                    # Self-contained HTML learning games for the /games tab (e.g. dockpunch.html)
+├── theme_ctfs/               # Self-contained HTML theme CTFs for the /theme-ctfs tab (e.g. alpha-fox-zero.html)
 ├── docs_src/                 # HTML+CSS sources for the quick-reference PDFs (regenerate, don't re-author)
 │   ├── Beginner's Guide to Cyber & CTFs.pdf
 │   ├── CTF_VM_Setup_Guide.pdf
@@ -199,6 +200,28 @@ honours the site's no-third-party-fonts policy (Space Grotesk falls back to the
 system sans stack). Keep that when updating the file — don't reintroduce a remote
 font. The card also shows the `docker build … && docker run` one-liner for the full
 DOCKPUNCH container, which lives outside this repo.
+
+### Theme CTFs tab (`/theme-ctfs`)
+A nav tab sitting **between Learning Games and Instructor**. `/theme-ctfs` renders
+`THEME_CTFS_PAGE` from the `THEME_CTFS` registry (dicts: `slug`, `title`, `tagline`,
+`blurb`, `file`); `/theme-ctfs/<slug>` serves that CTF's self-contained HTML from the
+repo's `theme_ctfs/` directory (`THEME_CTFS_DIR`) via `send_from_directory`, 404ing on
+an unknown slug. **To add a theme CTF: drop its HTML in `theme_ctfs/` and append a dict
+to `THEME_CTFS`** — no template or route change. These are standalone, story-driven
+CTFs that grade their own flags **client-side (SHA-256)** with progress in `localStorage`;
+they are independent of the main `CHALLENGES`/scoring and the signed session cookie.
+
+First theme CTF is **Protocol: Alpha Fox Zero** (`theme_ctfs/alpha-fox-zero.html`) — a
+9-room spy-thriller escape room (`AFZ{...}` flags, 1,650 pts) covering crypto, network
+forensics, OSINT, stego, cracking, OPSEC and signals. The source arrived with a Google
+Fonts `<link>`; it was **removed** so the page honours the no-third-party-fonts policy —
+the CSS falls back to Impact / `system-ui` / `monospace`. **Do not reintroduce a remote
+font.** The DNS-log challenge data legitimately contains strings like `fonts.gstatic.com`
+as puzzle decoys — that's page *content*, not a network request; leave it. The stego
+room hides a 168-char zero-width-Unicode payload in the "note from M."; preserve those
+`U+200B`/`U+200C` characters exactly when editing the file. **The organizer answer key
+(`SOLUTIONS.md`) is deliberately NOT in the repo** — it's marked "do not distribute to
+players"; keep it out.
 
 ### Header
 The brand text in the top-left is an `<a href="/">` (`.brand` class) — the home button.

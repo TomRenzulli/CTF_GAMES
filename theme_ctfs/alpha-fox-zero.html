@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol: Alpha Fox Zero</title>
+<!-- Fonts: self-hosted / system stacks only (no third-party font requests). Falls back to Impact / system-ui / monospace. -->
+<style>
+/* VOICE: terse field dossier, 03:47 on a burned night; every line an order or a clue.
+   IDEA: the safe house's own floor plan, pinned inside a kraft case folder; you clear it room by room.
+   PICTURE: a blueprint of CINDERBLOCK with nine rooms; each room is a challenge and gets stamped CLEARED.
+   COLOUR and TYPE: poured-concrete grey, ink black, signal red stamp, kraft tan; stencil titles, Plex Sans body, Plex Mono evidence.
+   LAYOUT: modest title, the plan large, then the open case file for the selected room, one calm column. */
+:root{color-scheme:light dark;
+--bg:light-dark(#d6d3cb,#121315);--paper:light-dark(#efece5,#1b1c1f);--ink:light-dark(#17181a,#ebe8e1);
+--muted:light-dark(#54555a,#a6a49e);--line:light-dark(#b5b1a7,#36373c);--red:light-dark(#bf2418,#ff6b57);
+--kraft:light-dark(#c8a468,#7d6239);--floor:light-dark(#e6e3dc,#202125);--hatch:light-dark(#cfcbc2,#2a2b30);--ok:light-dark(#1f6b3a,#6fd394)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Big Shoulders Stencil Display",Impact,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(30px,4.5vw,40px)}
+.lede{max-width:68ch;margin:12px 0 0;color:var(--ink)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat b{display:block;font:600 28px/1.1 "IBM Plex Mono",monospace;white-space:nowrap}
+.stat span{font-size:13px;color:var(--muted)}
+.folder{background:var(--kraft);border-radius:4px 14px 4px 4px;padding:clamp(10px,2vw,20px);margin-top:22px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.plan{background:var(--paper);border-radius:3px;padding:clamp(6px,1.5vw,14px)}
+.plan svg{display:block;width:100%;height:auto}
+.room{cursor:pointer}.room:focus{outline:none}.room:focus-visible rect.f{stroke:var(--red);stroke-width:6}
+.room text{font-family:"IBM Plex Sans",sans-serif;fill:var(--ink);pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:500 14px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.chip[aria-current=true]{background:var(--ink);color:var(--paper)}
+.chip.done{border-color:var(--ok)}.chip.done::after{content:" \2713";color:var(--ok)}
+.chip[aria-current=true].done::after{color:var(--paper)}
+.file{background:var(--paper);border-top:6px solid var(--red)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:14px;margin:8px 0 18px}
+.meta b{color:var(--ink);font-weight:600}
+.col{max-width:860px}
+.story{font-size:17px;max-width:68ch}
+.task{border-left:4px solid var(--ink);padding:4px 0 4px 14px;margin:18px 0;max-width:68ch}
+pre,.scroll{overflow-x:auto}
+pre{font:13.5px/1.5 "IBM Plex Mono",monospace;background:var(--floor);border:1px solid var(--line);padding:14px;margin:0;white-space:pre}
+pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+pre.tall{max-height:380px;overflow:auto}
+code{font-family:"IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.ev{margin:18px 0}.ev h3{font-size:15px;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td.n{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+button.b{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:4px;cursor:pointer}
+button.g{background:transparent;color:var(--ink)}
+button.s{min-height:36px;padding:0 12px;font-size:13px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input{font:16px "IBM Plex Mono",monospace;min-height:44px;padding:0 12px;border:2px solid var(--ink);background:var(--floor);color:var(--ink);border-radius:4px;width:100%}
+.flag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:22px}
+.msg{min-height:24px;margin:8px 0 0;font-weight:500}.msg.ok{color:var(--ok)}.msg.no{color:var(--red)}
+.hint{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hintbox{background:var(--floor);border:1px dashed var(--muted);padding:10px 14px;margin-top:10px}
+.lesson{margin-top:16px;padding:12px 14px;background:color-mix(in srgb,var(--ok) 12%,transparent);border-left:4px solid var(--ok)}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;margin-top:10px}
+.pad button{min-height:56px;font:600 20px "IBM Plex Mono",monospace;border:2px solid var(--ink);background:var(--floor);color:var(--ink);border-radius:6px;cursor:pointer}
+.lcd{font:600 26px "IBM Plex Mono",monospace;letter-spacing:.3em;background:#1a2a1f;color:#9df2b3;padding:10px 14px;border-radius:4px;width:232px;min-height:52px}
+.doorgrid{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.strip{background:var(--floor);border:1px solid var(--line);padding:10px}
+.bag li{margin:6px 0}.bag b{font-family:"IBM Plex Mono",monospace;margin-right:8px}
+blockquote{margin:0;padding:16px 18px;background:var(--floor);border:1px solid var(--line);font-style:italic;font-size:17px}
+footer{color:var(--muted);font-size:14px}
+footer p{max-width:72ch}
+@media(max-width:600px){.top{grid-template-columns:1fr}.flag{grid-template-columns:1fr}table{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.stamp{animation:thud .35s ease-out}@keyframes thud{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Protocol: Alpha Fox Zero</h1>
+      <p class="lede">03:00. Eleven quiet months on safe house CINDERBLOCK, and tonight a retrieval team walks in MAGPIE, the most wanted information broker on the coast. At 03:36 the cameras die. The house is burned, HQ may be the leak, and the guest is now yours alone. Clear every room, get off the grid, and deliver MAGPIE to extraction alive.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="sPts">0</b><span>points of <span id="sMax">0</span></span></div>
+      <div class="stat"><b id="sRooms">0/9</b><span>rooms cleared</span></div>
+    </div>
+  </div>
+  <div class="folder">
+    <div class="plan"><svg id="plan" viewBox="0 0 800 470" role="group" aria-label="Floor plan of safe house CINDERBLOCK. Each room is a challenge."></svg></div>
+  </div>
+  <div class="chips" id="chips" role="tablist" aria-label="Rooms"></div>
+</div></header>
+
+<main class="band file"><div class="wrap col" id="file" aria-live="polite"></div></main>
+
+<footer class="band"><div class="wrap">
+  <p><label for="cs"><b>Keeper callsign</b></label></p>
+  <div class="flag" style="margin-top:0;max-width:520px"><input id="cs" maxlength="24" placeholder="e.g. Banshee" autocomplete="off"><button class="b g" id="reset">Wipe progress</button></div>
+  <p>Flag format is <code>AFZ{...}</code>, any letter case. Progress stays in this browser only. Flags are checked on your own device, so a determined player can brute-force the small answer spaces from the page source; that's fine for a club night, but for a prize event run the flag checker on a server.</p>
+  <p>An original story in the spy-thriller tradition. Every name, place, coordinate and domain in it is fictional.</p>
+</div></footer>
+
+<script>
+{
+const D = {"briefing": "UFJPVE9DT0wgQUxQSEEgRk9YIFpFUk8gLy8gRVlFUyBPTkxZIC8vIEhPVVNFOiBDSU5ERVJCTE9DSwoKSWYgeW91IGFyZSByZWFkaW5nIHRoaXMsIHRoZSBob3VzZSBpcyBidXJuZWQuCkhRIGNhbm5vdCBiZSB0cnVzdGVkIHVudGlsIHRoZSBndWVzdCBpcyBkZWxpdmVyZWQuIEdvIGRhcmsuCgoxLiBUYWtlIGN1c3RvZHkgb2YgdGhlIGd1ZXN0LiBUaGUgZ3Vlc3QgZG9lcyBub3QgbGVhdmUgeW91ciBzaWdodC4KMi4gS2lsbCBldmVyeSBzaWduYWw6IHRoZWlycyBhbmQgeW91cnMuCjMuIFBhY2sgdGhlIGdvLWJhZyBieSB0aGUgZm91ciBydWxlczoKICAgUjEgIEFueXRoaW5nIHdpdGggYSBiYXR0ZXJ5IEFORCBhIHJhZGlvIHJpZGVzIG9ubHkgaW5zaWRlIHRoZSBGYXJhZGF5IHBvdWNoLgogICBSMiAgTm90aGluZyB0aGF0IGNhcnJpZXMgeW91ciB0cnVlIG5hbWUuCiAgIFIzICBOb3RoaW5nIHRoYXQgaGFzIGV2ZXIgYmVlbiBwbHVnZ2VkIGludG8gb3Igam9pbmVkIGEgaG91c2Ugc3lzdGVtLgogICBSNCAgTm90aGluZyB0aGUgZ3Vlc3QgaGFzIGhhbmRlZCB5b3Ugc2luY2UgYXJyaXZhbC4KNC4gTGlzdGVuIHRvIHRoZSBzdGF0aW9uLiBUaGUgcGFkIGlzIGluIHRoZSBiYWcuCjUuIEV4dHJhY3Rpb24gb3JkZXJzIGFycml2ZSBzZWFsZWQuIE9ubHkgdGhlIGtlZXBlciBjYW4gb3BlbiB0aGVtLgoKRkxBRzogQUZae2J1cm5fdGhlX2hvdXNlX2tlZXBfdGhlX2d1ZXN0fQo=", "static": {"broadcast": "00007 25088 72545 45566 52163 78453 73912 76505 31335 52719 98606 28460", "pads": {"03": "57789 72121 10453 27795 46293 38767 29586 76948 64681 01932 91312 89072 52522", "07": "16097 52031 25566 72055 76302 93906 77554 51321 53679 48606 28460 36027 40150", "11": "84318 39577 21778 30848 91038 33496 56476 32922 60683 40502 38496 05131 66975"}}, "dns": {"inventory": {"10.13.7.1": "Router / Pi-hole", "10.13.7.10": "Camera NVR", "10.13.7.11": "Cam 1 (loading dock)", "10.13.7.12": "Cam 2 (stairwell)", "10.13.7.20": "Keeper laptop", "10.13.7.30": "Panic-door controller", "10.13.7.57": "Retrieval team tablet (logged in at 03:02)"}, "log": "03:05:03  query[A]  pool.ntp.org                 from 10.13.7.10\n03:05:16  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:05:16  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:05:32  query[AAAA]  news.ycombinator.com         from 10.13.7.20\n03:06:06  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:06:07  query[A]  pool.ntp.org                 from 10.13.7.10\n03:06:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:06:23  query[A]  fonts.gstatic.com            from 10.13.7.57\n03:06:38  query[AAAA]  updates.ubnt.com             from 10.13.7.20\n03:06:59  query[AAAA]  fonts.gstatic.com            from 10.13.7.57\n03:07:11  query[A]  pool.ntp.org                 from 10.13.7.10\n03:07:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:08:04  query[AAAA]  news.ycombinator.com         from 10.13.7.20\n03:08:15  query[A]  pool.ntp.org                 from 10.13.7.10\n03:08:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:08:22  query[A]  cdn.jsdelivr.net             from 10.13.7.57\n03:08:30  query[A]  fonts.gstatic.com            from 10.13.7.57\n03:08:31  query[A]  outlook.office365.com        from 10.13.7.57\n03:08:52  query[AAAA]  maps.googleapis.com          from 10.13.7.57\n03:08:55  query[AAAA]  news.ycombinator.com         from 10.13.7.57\n03:09:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:09:19  query[A]  pool.ntp.org                 from 10.13.7.10\n03:09:44  query[A]  ctrl.cinderblock.lan         from 10.13.7.30\n03:09:49  query[A]  weather.gov                  from 10.13.7.20\n03:09:53  query[A]  www.google.com               from 10.13.7.42\n03:10:02  query[A]  www.google.com               from 10.13.7.20\n03:10:18  query[AAAA]  duckduckgo.com               from 10.13.7.20\n03:10:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:10:23  query[A]  pool.ntp.org                 from 10.13.7.10\n03:10:28  query[AAAA]  www.wikipedia.org            from 10.13.7.20\n03:10:33  query[A]  i.instagram.com              from 10.13.7.42\n03:10:41  query[AAAA]  api.openweathermap.org       from 10.13.7.20\n03:10:52  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:11:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:11:27  query[A]  pool.ntp.org                 from 10.13.7.10\n03:11:29  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:11:34  query[A]  www.bbc.co.uk                from 10.13.7.57\n03:11:52  query[A]  weather.gov                  from 10.13.7.20\n03:12:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:12:26  query[A]  fonts.gstatic.com            from 10.13.7.57\n03:12:31  query[A]  pool.ntp.org                 from 10.13.7.10\n03:12:41  query[AAAA]  www.google.com               from 10.13.7.57\n03:13:04  query[A]  fonts.gstatic.com            from 10.13.7.20\n03:13:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:13:35  query[A]  pool.ntp.org                 from 10.13.7.10\n03:13:43  query[A]  news.ycombinator.com         from 10.13.7.20\n03:13:54  query[A]  gateway.icloud.com           from 10.13.7.42\n03:14:01  query[A]  github.com                   from 10.13.7.20\n03:14:16  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:14:21  query[A]  duckduckgo.com               from 10.13.7.57\n03:14:39  query[A]  pool.ntp.org                 from 10.13.7.10\n03:14:46  query[A]  i.instagram.com              from 10.13.7.42\n03:14:53  query[A]  ctrl.cinderblock.lan         from 10.13.7.30\n03:15:01  query[A]  www.wikipedia.org            from 10.13.7.20\n03:15:18  query[A]  www.google.com               from 10.13.7.20\n03:15:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:15:24  query[AAAA]  www.wikipedia.org            from 10.13.7.20\n03:15:32  query[A]  fonts.gstatic.com            from 10.13.7.20\n03:15:38  query[AAAA]  updates.ubnt.com             from 10.13.7.57\n03:15:43  query[A]  pool.ntp.org                 from 10.13.7.10\n03:16:02  query[AAAA]  weather.gov                  from 10.13.7.20\n03:16:08  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:16:13  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:16:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:16:25  query[A]  gateway.icloud.com           from 10.13.7.42\n03:16:25  query[A]  maps.googleapis.com          from 10.13.7.57\n03:16:26  query[A]  api.openweathermap.org       from 10.13.7.57\n03:16:32  query[A]  duckduckgo.com               from 10.13.7.20\n03:16:47  query[A]  pool.ntp.org                 from 10.13.7.10\n03:16:56  query[A]  ctrl.cinderblock.lan         from 10.13.7.30\n03:16:59  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:17:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:17:38  query[AAAA]  duckduckgo.com               from 10.13.7.57\n03:17:51  query[A]  pool.ntp.org                 from 10.13.7.10\n03:18:11  query[A]  news.ycombinator.com         from 10.13.7.57\n03:18:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:18:33  query[A]  cdn.jsdelivr.net             from 10.13.7.57\n03:18:55  query[A]  pool.ntp.org                 from 10.13.7.10\n03:19:15  query[A]  time.cloudflare.com          from 10.13.7.20\n03:19:16  query[A]  time.cloudflare.com          from 10.13.7.57\n03:19:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:19:23  query[A]  i.instagram.com              from 10.13.7.42\n03:19:43  query[A]  duckduckgo.com               from 10.13.7.20\n03:19:59  query[A]  pool.ntp.org                 from 10.13.7.10\n03:20:16  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:20:31  query[A]  ctrl.cinderblock.lan         from 10.13.7.30\n03:20:48  query[AAAA]  www.wikipedia.org            from 10.13.7.57\n03:20:50  query[A]  api.openweathermap.org       from 10.13.7.20\n03:21:03  query[A]  pool.ntp.org                 from 10.13.7.10\n03:21:15  query[AAAA]  pool.ntp.org                 from 10.13.7.57\n03:21:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:21:39  query[A]  api.openweathermap.org       from 10.13.7.20\n03:21:46  query[A]  www.bbc.co.uk                from 10.13.7.20\n03:21:57  query[AAAA]  cdn.jsdelivr.net             from 10.13.7.20\n03:21:57  query[AAAA]  cdn.jsdelivr.net             from 10.13.7.57\n03:22:01  query[A]  api.openweathermap.org       from 10.13.7.57\n03:22:07  query[A]  pool.ntp.org                 from 10.13.7.10\n03:22:16  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:22:29  query[A]  www.google.com               from 10.13.7.20\n03:23:09  query[A]  i.instagram.com              from 10.13.7.42\n03:23:11  query[A]  pool.ntp.org                 from 10.13.7.10\n03:23:17  query[A]  www.google.com               from 10.13.7.20\n03:23:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:23:39  query[A]  fonts.gstatic.com            from 10.13.7.20\n03:24:01  query[AAAA]  cdn.jsdelivr.net             from 10.13.7.57\n03:24:10  query[A]  outlook.office365.com        from 10.13.7.20\n03:24:15  query[A]  pool.ntp.org                 from 10.13.7.10\n03:24:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:24:22  query[A]  duckduckgo.com               from 10.13.7.20\n03:24:30  query[A]  time.cloudflare.com          from 10.13.7.57\n03:24:34  query[A]  graph.facebook.com           from 10.13.7.42\n03:24:40  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:24:43  query[A]  www.google.com               from 10.13.7.20\n03:25:06  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:25:09  query[AAAA]  fonts.gstatic.com            from 10.13.7.20\n03:25:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:25:19  query[A]  pool.ntp.org                 from 10.13.7.10\n03:25:29  query[A]  updates.ubnt.com             from 10.13.7.57\n03:25:38  query[A]  duckduckgo.com               from 10.13.7.57\n03:25:45  query[AAAA]  outlook.office365.com        from 10.13.7.20\n03:26:14  query[A]  github.com                   from 10.13.7.20\n03:26:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:26:23  query[A]  pool.ntp.org                 from 10.13.7.10\n03:26:32  query[A]  graph.facebook.com           from 10.13.7.42\n03:26:53  query[AAAA]  updates.ubnt.com             from 10.13.7.20\n03:27:01  query[A]  outlook.office365.com        from 10.13.7.20\n03:27:04  query[A]  ctrl.cinderblock.lan         from 10.13.7.30\n03:27:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:27:20  query[A]  www.bbc.co.uk                from 10.13.7.57\n03:27:27  query[A]  pool.ntp.org                 from 10.13.7.10\n03:27:55  query[A]  www.bbc.co.uk                from 10.13.7.57\n03:28:16  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:28:19  query[A]  gateway.icloud.com           from 10.13.7.42\n03:28:21  query[AAAA]  ctrl.cinderblock.lan         from 10.13.7.30\n03:28:31  query[A]  pool.ntp.org                 from 10.13.7.10\n03:28:50  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:29:00  query[A]  www.bbc.co.uk                from 10.13.7.20\n03:29:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:29:32  query[A]  graph.facebook.com           from 10.13.7.42\n03:29:35  query[A]  pool.ntp.org                 from 10.13.7.10\n03:29:46  query[A]  www.bbc.co.uk                from 10.13.7.20\n03:29:58  query[A]  i.instagram.com              from 10.13.7.42\n03:30:16  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:30:27  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:30:39  query[A]  pool.ntp.org                 from 10.13.7.10\n03:30:44  query[A]  updates.ubnt.com             from 10.13.7.57\n03:30:47  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:30:57  query[AAAA]  duckduckgo.com               from 10.13.7.57\n03:31:14  query[A]  duckduckgo.com               from 10.13.7.57\n03:31:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:31:18  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:31:26  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:31:40  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:31:40  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:31:42  query[A]  p2p.hik-connect.local        from 10.13.7.11\n03:31:43  query[A]  pool.ntp.org                 from 10.13.7.10\n03:32:00  query[A]  pool.ntp.org                 from 10.13.7.20\n03:32:18  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:32:33  query[A]  i.instagram.com              from 10.13.7.42\n03:32:47  query[A]  pool.ntp.org                 from 10.13.7.10\n03:33:17  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:33:37  query[A]  cdn.jsdelivr.net             from 10.13.7.57\n03:33:48  query[AAAA]  duckduckgo.com               from 10.13.7.20\n03:33:49  query[A]  i.instagram.com              from 10.13.7.42\n03:33:51  query[A]  pool.ntp.org                 from 10.13.7.10\n03:34:16  query[A]  img-sync.k7v2qm.net          from 10.13.7.42\n03:34:26  query[A]  api.openweathermap.org       from 10.13.7.57\n03:34:32  query[A]  p2p.hik-connect.local        from 10.13.7.12\n03:34:42  query[A]  outlook.office365.com        from 10.13.7.57\n03:34:44  query[AAAA]  outlook.office365.com        from 10.13.7.57\n03:34:51  query[A]  cdn.jsdelivr.net             from 10.13.7.20\n03:34:55  query[A]  pool.ntp.org                 from 10.13.7.10"}, "photo": {"exif": "ExifTool Version Number         : 12.76\nFile Name                       : IMG_4471.jpg\nFile Size                       : 2.8 MB\nFile Type                       : JPEG\nMake                            : Apple\nCamera Model Name               : iPhone 13 mini\nOrientation                     : Horizontal (normal)\nSoftware                        : 17.4.1\nModify Date                     : 2026:11:28 03:01:44\nDate/Time Original              : 2026:11:28 03:01:44\nOffset Time Original            : -03:00\nExposure Time                   : 1/4\nF Number                        : 1.6\nISO                             : 2500\nLens Model                      : iPhone 13 mini back dual wide camera 5.1mm f/1.6\nImage Description               : home soon x\nSubject Area                    : 2013 1511 2217 1330\nGPS Latitude Ref                : South\nGPS Longitude Ref               : West\nGPS Altitude Ref                : Above Sea Level\nGPS Time Stamp                  : 06:01:43\nGPS Speed Ref                   : km/h\nGPS Speed                       : 0\nGPS Img Direction Ref           : True North\nGPS Img Direction               : 211.0391\nGPS Horizontal Positioning Error: 4.7 m\nGPS Latitude                    : 38 deg 41' 31.20\"\nGPS Longitude                   : 64 deg 13' 26.40\"\nGPS Altitude                    : 6.1 m Above Sea Level\nImage Width                     : 4032\nImage Height                    : 3024", "grid": [{"lat": [-38.68, -38.69], "lon": [-64.21, -64.22], "name": "Fish Market"}, {"lat": [-38.68, -38.69], "lon": [-64.22, -64.23], "name": "Net Loft"}, {"lat": [-38.68, -38.69], "lon": [-64.23, -64.24], "name": "Chapel Steps"}, {"lat": [-38.69, -38.7], "lon": [-64.21, -64.22], "name": "Cold Store"}, {"lat": [-38.69, -38.7], "lon": [-64.22, -64.23], "name": "Gantry Row"}, {"lat": [-38.69, -38.7], "lon": [-64.23, -64.24], "name": "Ferry Ramp"}, {"lat": [-38.7, -38.71], "lon": [-64.21, -64.22], "name": "Dry Dock 3"}, {"lat": [-38.7, -38.71], "lon": [-64.22, -64.23], "name": "Salt Sheds"}, {"lat": [-38.7, -38.71], "lon": [-64.23, -64.24], "name": "Breakwater"}]}, "drop": "Keeper.​‌​​​​​‌ Weather​‌​​​‌‌​ is​‌​‌‌​‌​ turning​‌‌‌‌​‌‌ on​‌‌‌​‌​​ the​‌‌‌​​‌​ coast,​‌‌‌​‌​‌ so​‌‌‌​​‌‌ keep​‌‌‌​‌​​ the​‌​‌‌‌‌‌ kettle​‌‌​‌‌‌​ on​‌‌​‌‌‌‌ and​‌​‌‌‌‌‌ the​‌‌​‌​​​ curtains​‌‌​​​​‌ drawn.​‌‌​‌‌‌​ Your​‌‌​​‌​​ aunt​‌‌​‌‌​​ says​‌‌​​‌​‌ the​‌‌‌​​‌​ parcel​‌‌‌‌‌​‌ arrives by morning and she sends her love. Burn this after reading. M.", "door": {"pin_hash": "b652854dccf5a9b3e56507ec7d2335846114ada80b28aece9f7716292cc16a14", "cipher": "02a0e2bc6ade69609944f823fd0982285202d485ceb474ac0f62"}, "burst": [1, 1, 1, 1, 3, 1, 1, 3, 3, 1, 3, 1, 3, 3, 3, 1, 1, 1, 1, 1, 3, 7, 3, 1, 3, 1, 1, 1, 1, 3, 1, 3, 1, 1, 3, 1, 1, 3, 3, 1, 3, 1, 3, 7, 3, 1, 3, 1, 1, 3, 3, 1, 3, 1, 3, 7, 3, 1, 1, 1, 1, 3, 1, 1, 3, 3, 1, 1, 3, 1, 1, 3, 3, 1, 1, 1, 3], "bag": [["A", "Prepaid burner phone, still shrink-wrapped, sealed inside the Faraday pouch"], ["B", "Your personal phone, powered off, in your jacket pocket"], ["C", "4,000 in mixed small notes, cash"], ["D", "Passport in your cover name, D. Aalto (passive RFID chip, no battery)"], ["E", "Driver's licence in your true name"], ["F", "Paper road map of the coast, bought for cash at a petrol station"], ["G", "USB stick holding tonight's footage, copied straight off the house NVR"], ["H", "GMRS handheld radio, battery removed, inside the Faraday pouch"], ["I", "Mechanical wristwatch, wind-up, no electronics"], ["J", "Fitness band the guest asked you to hold at 03:10"], ["K", "Trauma kit, including a prescription bottle labelled with your true name"], ["L", "Water purification tablets"]], "sealed": "c71d6f550d45e3f74dda90adab474b23a1ccc8c9f47f0c60ce42c27c5286cd9c042deaaa300be215f76af5056730d337250cab507cdf33b3deafa888cfae206f8e8c4b66f5e9144d04f6270c3e17103ee9ef628b62d4cde627c80677cac2d152a38eb3d911c2d1d18d8eee9ed45b7f36c73f3b2aa7983661f3348502c1ab0172491a2bef0cc4a49e9f0e1128c22f2e3c662e95d3dde82e9ce8a2586def06fdc1591a94d959ef217c0552c3d372216ea1d4bad3f4215149cac80264ebe1762ffb9db959d23af50c5684db225b3fc785a562cc45a4674a6b26c682836e1f8221c850b7be200d6e6b5d4bc00b56c96aea5f2bd6e1bfc845ed45faf250061e21a27c3352fae3f168ac308b355a4bc546815f4cac80a40aea49033401dc0bf75a", "hashes": {"briefing": "a70fc75f029718af64e899505571aaa6c53972dff8939ce31f90605b0d36565c", "static": "aa26805d4674add27dee0dd1faad036a252e26bdb06d164361b137164ad2d272", "dns": "337568060a70328a3f00bacddac35fe93a03403f7954ca06b588f498fc0b3ea8", "photo": "4fd1ad1aaaa172d3c6fcf85a6f2ad1e2e4ecb4b4e6b8a6ddc7630d18198b4e07", "drop": "93f2035940a24c15858f6d9a8633984bfef92202a3aa629bd6d660edf76066cf", "door": "155a200aac773dbd7f4552a01079115b18e0e1c8f861f33061fcaf65d2f69fa5", "burst": "3d89c1b1df69eccbdde045ddd545a9a04baab31e3142eb26669227982ae9e6ec", "bag": "32e1bd7b614790425fd4c50a95e7810921c8588e463f5910d75e08f44b2e4c8b", "final": "db2dabd1dbf9fc7d9e84f1e602758616c8fbfdd276bed5c82342ac71f193d9e3"}};
+
+/* ---------- sha256 (pure JS, so it works in any frame) ---------- */
+const K=[],HI=[];{let p=2,c=0;const isP=n=>{for(let i=2;i*i<=n;i++)if(n%i==0)return false;return true};
+while(c<64){if(isP(p)){if(c<8)HI.push((Math.pow(p,1/2)*4294967296)|0);K.push((Math.pow(p,1/3)*4294967296)|0);c++}p++}}
+const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+function sha256(bytes){
+  const l=bytes.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(bytes);m[l]=0x80;
+  const dv=new DataView(m.buffer);dv.setUint32(n-4,(l*8)>>>0);dv.setUint32(n-8,Math.floor(l/536870912));
+  const h=HI.slice(),w=new Int32Array(64);
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rr(a,7)^rr(a,18)^(a>>>3))+w[i-7]+(rr(b,17)^rr(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,k]=h;
+    for(let i=0;i<64;i++){
+      const t1=(k+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      k=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+    h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+k)|0}
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v>>>0));return out}
+const te=new TextEncoder(),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
+const H=s=>hex(sha256(te.encode(s)));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- rooms ---------- */
+const R=[
+ {id:'briefing',room:'Ops Room',cat:'Warm-up',pts:50,hc:5,x:20,y:20,w:240,h:160,
+  story:'Taped under the ops desk is the protocol card every keeper hopes never to open. It was encoded before printing so a cleaner glancing at it sees noise.',
+  task:'Decode the protocol card. Keep it open: you will need its rules later.',
+  hint:'The trailing = signs are a giveaway. One layer, no tricks.',
+  lesson:'Encoding is not encryption. Base64 hides nothing from anyone who looks.'},
+ {id:'static',room:'Radio Closet',cat:'Crypto',pts:200,hc:40,x:260,y:20,w:150,h:160,
+  story:'A shortwave numbers station only the house listens to comes up on schedule. A woman reads five-digit groups in a flat voice. The pad sheets are in the go-bag.',
+  task:'Decrypt the broadcast with the right pad sheet. Digits pair up as A=01 through Z=26, with 00 as a space; trailing zeros are padding. Flag is the message in lowercase, spaces as underscores, inside AFZ{}.',
+  hint:'The first group names the sheet and is not part of the message. Field pads subtract digit by digit with no borrowing: (cipher − key) mod 10.',
+  lesson:'A one-time pad used once, with a truly random key, is unbreakable. Reuse a sheet once and it falls apart.'},
+ {id:'dns',room:'Server Cupboard',cat:'Network forensics',pts:150,hc:30,x:410,y:20,w:130,h:160,
+  story:'Retrieval swore the guest was searched. The Pi-hole disagrees. Something in the house has been talking since the guest arrived, and it is not on your inventory.',
+  task:'Find the domain the guest’s hidden device is beaconing to. Flag: AFZ{domain}.',
+  hint:'Set aside every device in the inventory. Then look for queries that tick like a clock.',
+  lesson:'Beacons give themselves away by rhythm. Regular intervals from an unknown device are a top-tier finding in any SOC.'},
+ {id:'photo',room:'Guest Room',cat:'OSINT / metadata',pts:150,hc:30,x:540,y:20,w:240,h:160,
+  story:'Before the search, MAGPIE sent one photo to a “family” chat. Whoever is hunting you now knows exactly where it was taken. You need to know which sector is burned.',
+  task:'Work out which sector of the Port Halvard grid the photo burned. Flag: AFZ{sector_name}, lowercase, spaces as underscores.',
+  hint:'Decimal = degrees + minutes/60 + seconds/3600. South and West are negative.',
+  lesson:'Strip EXIF before anything leaves a device, and turn off location tagging in the camera app entirely.'},
+ {id:'drop',room:'Mail Slot',cat:'Steganography',pts:200,hc:40,x:20,y:250,w:160,h:200,
+  story:'A note comes through the mail slot from M., your handler. It reads like nothing. M. has never once written to you about an aunt.',
+  task:'Recover what M. actually sent.',
+  hint:'The note is longer than it looks. Paste it somewhere that shows invisible Unicode; two different zero-width characters means binary, 8 bits per character.',
+  lesson:'Zero-width characters can watermark or smuggle text through any channel that preserves Unicode, including chat apps and email.'},
+ {id:'door',room:'Panic Door',cat:'Web / cracking',pts:250,hc:50,x:180,y:250,w:170,h:200,
+  story:'The reinforced back door is the only exit that avoids the street cameras. Its controller wants a six-digit PIN that only the senior keeper knew, and he is not answering.',
+  task:'Open the panic door. The keypad locks after three wrong tries; its firmware does not.',
+  hint:'Run the firmware check yourself. A million SHA-256 hashes takes a laptop a couple of seconds in Python.',
+  lesson:'A short PIN behind a fast, unsalted-in-practice hash is no secret at all. Real controllers rate-limit in hardware and never ship the hash to the client.'},
+ {id:'bag',room:'Go-Bag Locker',cat:'OPSEC',pts:100,hc:20,x:350,y:250,w:140,h:200,
+  story:'Ninety seconds to pack. Everything you carry either keeps you invisible or puts a pin on a map.',
+  task:'Using the four rules on the protocol card, list every item you must ditch. Flag: AFZ{letters}, lowercase, alphabetical, e.g. AFZ{acf}.',
+  hint:'The rules are on the Ops Room card. Battery AND radio is the test for R1, so a passive passport chip passes and a switched-off phone does not.',
+  lesson:'Going dark is about what you carry, not just what you switch off. Anything with a battery and a radio can be tracked.'},
+ {id:'burst',room:'Roof Hatch',cat:'Signals',pts:150,hc:30,x:490,y:250,w:130,h:200,
+  story:'Up on the roof, the mesh antenna catches one short burst from the extraction crew, sent in the oldest code there is so no app is needed to read it.',
+  task:'Read the burst. Flag: the message in lowercase, spaces as underscores, inside AFZ{}.',
+  hint:'Short bars are dits, long bars are dahs. A medium gap ends a letter; the widest gaps end words.',
+  lesson:'Off-grid comms trade convenience for independence. Morse, GMRS and mesh radios keep working when the networks do not.'},
+ {id:'final',room:'Tunnel',cat:'Final',pts:400,hc:80,x:620,y:250,w:160,h:200,
+  story:'Behind the boiler, the service tunnel runs to the docks. Pinned to the hatch is a sealed extraction order. HQ sealed it so only the keeper who actually did the work can open it.',
+  task:'Break the seal. The key is the panic-door PIN, the burned sector, and your ditch list, joined with slashes, all lowercase, spaces as underscores. Then submit the final flag.',
+  hint:'Shape of the key: 000000/fish_market/acl. Nothing else, no AFZ{} wrappers.',
+  lesson:'Protocol complete. The guest walks out alive because the keeper trusted procedure, not people.'}
+];
+const MAX=R.reduce((s,r)=>s+r.pts,0);
+
+/* ---------- state ---------- */
+let S={cs:'',solved:{},hints:{}};
+try{const v=JSON.parse(localStorage.getItem('afz-state')||'null');if(v&&v.solved)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem('afz-state',JSON.stringify(S))}catch(e){}};
+let cur=R.some(r=>r.id===location.hash.slice(1))?location.hash.slice(1):'briefing';
+const score=()=>R.reduce((s,r)=>s+(S.solved[r.id]?r.pts-(S.hints[r.id]?r.hc:0):0),0);
+
+/* ---------- plan ---------- */
+const plan=document.getElementById('plan'),chips=document.getElementById('chips');
+function drawPlan(){
+  let s=`<defs><pattern id="hx" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="var(--floor)"/><line x1="0" y1="0" x2="0" y2="10" stroke="var(--hatch)" stroke-width="4"/></pattern></defs>`;
+  s+=`<rect x="20" y="180" width="760" height="70" fill="var(--floor)"/><text x="400" y="222" text-anchor="middle" font-size="17" fill="var(--muted)" font-family="IBM Plex Sans,sans-serif">Corridor</text>`;
+  s+=R.map(r=>{const done=!!S.solved[r.id],on=r.id===cur;
+    return `<g class="room" tabindex="0" role="button" data-id="${r.id}" aria-label="${esc(r.room)}, ${esc(r.cat)}, ${r.pts} points${done?', cleared':''}">
+    <rect class="f" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${done?'var(--kraft)':'url(#hx)'}" stroke="var(--ink)" stroke-width="8"/>
+    ${on?`<rect x="${r.x+10}" y="${r.y+10}" width="${r.w-20}" height="${r.h-20}" fill="none" stroke="var(--red)" stroke-width="4" stroke-dasharray="10 6"/>`:''}
+    ${(r.w<200?r.room.split(' '):[r.room]).map((t,i,a)=>`<text x="${r.x+r.w/2}" y="${r.y+r.h/2-6-(a.length-1-i)*24}" text-anchor="middle" font-size="21" font-weight="600">${esc(t)}</text>`).join('')}
+    <text x="${r.x+r.w/2}" y="${r.y+r.h/2+20}" text-anchor="middle" font-size="16" style="fill:var(--muted)">${r.pts} pts</text>
+    ${done?`<g class="stamp" style="transform-origin:${r.x+r.w/2}px ${r.y+r.h-34}px"><text x="${r.x+r.w/2}" y="${r.y+r.h-26}" text-anchor="middle" font-size="22" font-weight="800" transform="rotate(-8 ${r.x+r.w/2} ${r.y+r.h-34})" style="fill:var(--red);font-family:'Big Shoulders Stencil Display',sans-serif">CLEARED</text></g>`:''}
+    </g>`}).join('');
+  /* doorways onto the corridor */
+  s+=R.map(r=>`<line x1="${r.x+r.w/2-18}" y1="${r.y<100?180:250}" x2="${r.x+r.w/2+18}" y2="${r.y<100?180:250}" stroke="var(--paper)" stroke-width="10"/>`).join('');
+  s+=`<rect x="16" y="16" width="768" height="438" fill="none" stroke="var(--ink)" stroke-width="10"/>`;
+  plan.innerHTML=s;
+  chips.innerHTML=R.map(r=>`<button class="chip${S.solved[r.id]?' done':''}" role="tab" data-id="${r.id}" aria-current="${r.id===cur}">${esc(r.room)}</button>`).join('');
+  document.getElementById('sPts').textContent=score();
+  document.getElementById('sMax').textContent=MAX;
+  document.getElementById('sRooms').textContent=Object.keys(S.solved).filter(k=>R.some(r=>r.id===k)).length+'/9';
+}
+const go=id=>{cur=id;history.replaceState(null,'','#'+id);drawPlan();drawFile()};
+plan.addEventListener('click',e=>{const g=e.target.closest('.room');if(g)go(g.dataset.id)});
+plan.addEventListener('keydown',e=>{const g=e.target.closest('.room');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id)});
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(R.some(r=>r.id===id)&&id!==cur)go(id)});
+
+/* ---------- evidence per room ---------- */
+const copyBtn=(id,label)=>`<button class="b g s" data-copy="${id}">${label||'Copy'}</button>`;
+const ev=(title,body,copy)=>`<div class="ev"><h3><span>${title}</span>${copy||''}</h3>${body}</div>`;
+const firmware=`// cinderblock door controller fw 2.1.4
+const SALT     = "CINDERBLOCK|";
+const PIN_HASH = "${D.door.pin_hash}";
+                 // sha256(SALT + pin), pin is exactly 6 digits
+const SEALED   = "${D.door.cipher}";
+                 // door code XOR sha256("door-key|" + pin)
+// on success the controller prints the door code`;
+const E={
+ briefing:()=>ev('Protocol card, as printed',`<pre class="wrap" id="x-b64">${esc(D.briefing)}</pre>`,copyBtn('x-b64')),
+ static:()=>ev('Broadcast, 03:40 local',`<pre class="wrap" id="x-bc">${esc(D.static.broadcast)}</pre>`,copyBtn('x-bc'))+
+   ev('Pad sheets from the go-bag',`<div class="scroll"><table class="stack"><thead><tr><th>Sheet</th><th>Key digits</th></tr></thead><tbody>${Object.entries(D.static.pads).map(([k,v])=>`<tr><td class="n">${esc(k)}</td><td><code>${esc(v)}</code></td></tr>`).join('')}</tbody></table></div>`),
+ dns:()=>ev('House inventory',`<table class="stack"><thead><tr><th>IP</th><th>Device</th></tr></thead><tbody>${Object.entries(D.dns.inventory).map(([k,v])=>`<tr><td class="n">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`)+
+   ev('Pi-hole query log, 03:05 to 03:35',`<pre class="tall" id="x-dns">${esc(D.dns.log)}</pre>`,copyBtn('x-dns','Copy log')),
+ photo:()=>ev('exiftool IMG_4471.jpg',`<pre class="tall" id="x-exif">${esc(D.photo.exif)}</pre>`,copyBtn('x-exif'))+
+   ev('Port Halvard sector grid (decimal degrees)',`<table class="stack"><thead><tr><th>Sector</th><th>Latitude</th><th>Longitude</th></tr></thead><tbody>${D.photo.grid.map(g=>`<tr><td>${esc(g.name)}</td><td class="n">${g.lat[1].toFixed(3)} to ${g.lat[0].toFixed(3)}</td><td class="n">${g.lon[1].toFixed(3)} to ${g.lon[0].toFixed(3)}</td></tr>`).join('')}</tbody></table>`),
+ drop:()=>ev('Note from M.',`<blockquote id="x-drop"></blockquote>`,copyBtn('x-drop','Copy note')),
+ door:()=>`<div class="doorgrid"><div>${ev('Keypad','<div class="lcd" id="lcd" aria-live="polite"></div><div class="pad" id="pad">'+[1,2,3,4,5,6,7,8,9,'Clr',0,'Del'].map(k=>`<button data-k="${k}" aria-label="${k}">${k}</button>`).join('')+'</div><p class="msg" id="doormsg"></p>')}</div>
+   <div style="flex:1 1 320px">${ev('Firmware dump (pulled over the debug header)',`<pre id="x-fw">${esc(firmware)}</pre>`,copyBtn('x-fw'))}</div></div>`,
+ bag:()=>ev('Go-bag manifest',`<ul class="bag">${D.bag.map(([k,v])=>`<li><b>${k}</b>${esc(v)}</li>`).join('')}</ul>`),
+ burst:()=>ev('Captured burst, 650 Hz',`<div class="scroll strip"><svg id="morse" height="48"></svg></div><div class="hint"><button class="b g" id="play">Play burst</button><span class="msg" id="playmsg"></span></div>`),
+ final:()=>ev('Sealed extraction order',`<pre class="wrap" id="x-seal">${esc(D.sealed)}</pre>`,copyBtn('x-seal'))+
+   ev('Break the seal',`<div class="flag" style="margin-top:0"><input id="sealkey" placeholder="pin/sector/letters" autocomplete="off" aria-label="Seal key"><button class="b" id="unseal">Break seal</button></div><p class="msg" id="sealmsg"></p><pre class="wrap" id="sealout" hidden></pre>`)
+};
+
+/* ---------- file view ---------- */
+const file=document.getElementById('file');
+function drawFile(){
+  const r=R.find(x=>x.id===cur),done=!!S.solved[r.id],hinted=!!S.hints[r.id];
+  file.innerHTML=`<h2>${esc(r.room)}</h2>
+  <div class="meta"><span>Category <b>${esc(r.cat)}</b></span><span>Worth <b>${r.pts} pts</b></span><span>Status <b>${done?'Cleared':'Open'}</b></span></div>
+  <p class="story">${esc(r.story)}</p><p class="task"><b>Task.</b> ${esc(r.task)}</p>
+  ${E[r.id]()}
+  <form class="flag" id="ff"><input id="fi" placeholder="AFZ{...}" autocomplete="off" spellcheck="false" aria-label="Flag" ${done?'disabled value="Room cleared"':''}><button class="b" ${done?'disabled':''}>Submit flag</button></form>
+  <p class="msg" id="fm"></p>
+  ${done?`<div class="lesson"><b>Field lesson.</b> ${esc(r.lesson)}</div>`:''}
+  <div class="hint">${hinted||done?'':`<button class="b g" id="hb">Reveal hint (costs ${r.hc} pts)</button>`}</div>
+  ${hinted?`<div class="hintbox"><b>Hint.</b> ${esc(r.hint)}</div>`:''}`;
+  wire(r);
+}
+function wire(r){
+  document.getElementById('ff').addEventListener('submit',e=>{e.preventDefault();
+    const v=document.getElementById('fi').value.trim().toLowerCase(),m=document.getElementById('fm');
+    if(!v)return;
+    if(H(v)===D.hashes[r.id]){S.solved[r.id]=Date.now();save();drawPlan();drawFile();document.getElementById('fm').className='msg ok';document.getElementById('fm').textContent=`Confirmed. ${r.room} cleared.`}
+    else{m.className='msg no';m.textContent='Negative. That is not it.'}});
+  const hb=document.getElementById('hb');if(hb)hb.addEventListener('click',()=>{S.hints[r.id]=true;save();drawPlan();drawFile()});
+  file.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+    const t=document.getElementById(b.dataset.copy).textContent;
+    try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Select and copy by hand'}
+    setTimeout(()=>b.textContent=b.dataset.copy==='x-dns'?'Copy log':b.dataset.copy==='x-drop'?'Copy note':'Copy',1600)}));
+  if(r.id==='drop')document.getElementById('x-drop').textContent=D.drop;
+  if(r.id==='door')wireDoor();
+  if(r.id==='burst')wireBurst();
+  if(r.id==='final')wireFinal();
+}
+
+/* ---------- door keypad with lockout ---------- */
+let pin='',fails=0,lockUntil=0;
+function wireDoor(){
+  const lcd=document.getElementById('lcd'),msg=document.getElementById('doormsg');
+  const show=()=>lcd.textContent=pin.padEnd(6,'_');show();
+  document.getElementById('pad').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const left=Math.ceil((lockUntil-Date.now())/1000);
+    if(left>0){msg.className='msg no';msg.textContent=`Locked out. ${left}s.`;return}
+    const k=b.dataset.k;
+    if(k==='Clr')pin='';else if(k==='Del')pin=pin.slice(0,-1);else if(pin.length<6)pin+=k;
+    show();
+    if(pin.length===6){
+      if(H('CINDERBLOCK|'+pin)===D.door.pin_hash){
+        const ks=sha256(te.encode('door-key|'+pin)),c=unhex(D.door.cipher);
+        msg.className='msg ok';msg.textContent='Bolts retract. Door code: '+new TextDecoder().decode(c.map((x,i)=>x^ks[i]));fails=0}
+      else{fails++;msg.className='msg no';
+        if(fails>=3){lockUntil=Date.now()+30000;fails=0;msg.textContent='Wrong. Controller locked for 30s.'}
+        else msg.textContent=`Wrong PIN. ${3-fails} tries before lockout.`}
+      pin='';setTimeout(show,700)}
+  });
+}
+
+/* ---------- morse burst ---------- */
+function wireBurst(){
+  const svg=document.getElementById('morse'),U=7,runs=D.burst;
+  const total=runs.reduce((a,b)=>a+b,0);svg.setAttribute('width',total*U+20);svg.setAttribute('viewBox',`0 0 ${total*U+20} 48`);
+  let x=10,s=`<line x1="0" y1="24" x2="${total*U+20}" y2="24" stroke="var(--line)" stroke-width="1"/>`;
+  runs.forEach((r,i)=>{if(i%2===0)s+=`<rect x="${x}" y="10" width="${r*U-1}" height="28" rx="2" fill="var(--ink)"/>`;x+=r*U});
+  svg.innerHTML=s;
+  document.getElementById('play').addEventListener('click',()=>{
+    try{const ac=new (window.AudioContext||window.webkitAudioContext)(),u=0.085,o=ac.createOscillator(),g=ac.createGain();
+      o.frequency.value=650;g.gain.value=0;o.connect(g).connect(ac.destination);let t=ac.currentTime+0.1;
+      runs.forEach((r,i)=>{if(i%2===0){g.gain.setValueAtTime(0.25,t);g.gain.setValueAtTime(0,t+r*u)}t+=r*u});
+      o.start();o.stop(t+0.1);document.getElementById('playmsg').textContent=`Playing, ${Math.round(t-ac.currentTime)}s.`}
+    catch(e){document.getElementById('playmsg').textContent='Audio is blocked here. Read the strip instead.'}});
+}
+
+/* ---------- sealed order ---------- */
+function wireFinal(){
+  const run=()=>{const key=document.getElementById('sealkey').value.trim().toLowerCase(),c=unhex(D.sealed),out=new Uint8Array(c.length);
+    for(let i=0;i<c.length;i+=32){const ks=sha256(te.encode(key+'|'+(i/32)));for(let j=0;j<32&&i+j<c.length;j++)out[i+j]=c[i+j]^ks[j]}
+    const txt=new TextDecoder().decode(out),msg=document.getElementById('sealmsg'),po=document.getElementById('sealout');
+    if(txt.startsWith('EXTRACTION ORDER')){msg.className='msg ok';msg.textContent='Seal broken.';po.hidden=false;po.textContent=txt}
+    else{msg.className='msg no';msg.textContent='The seal holds. Wrong key.';po.hidden=true}};
+  document.getElementById('unseal').addEventListener('click',run);
+  document.getElementById('sealkey').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+}
+
+/* ---------- callsign and reset ---------- */
+const cs=document.getElementById('cs');cs.value=S.cs||'';
+cs.addEventListener('input',()=>{S.cs=cs.value;save()});
+const rs=document.getElementById('reset');let armed=false;
+rs.addEventListener('click',()=>{if(!armed){armed=true;rs.textContent='Click again to wipe';setTimeout(()=>{armed=false;rs.textContent='Wipe progress'},3000);return}
+  S={cs:S.cs,solved:{},hints:{}};save();armed=false;rs.textContent='Wipe progress';drawPlan();drawFile()});
+
+drawPlan();drawFile();
+}
+</script>
+</body>
+</html>

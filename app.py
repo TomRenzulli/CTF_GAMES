@@ -955,6 +955,26 @@ LEARNING_GAMES = [
 ]
 GAMES_BY_SLUG = {g["slug"]: g for g in LEARNING_GAMES}
 
+# Theme CTFs — self-contained, story-driven CTF pages served on the Theme CTFs tab.
+# Each is one standalone HTML file in THEME_CTFS_DIR, served at /theme-ctfs/<slug>.
+# Flags are checked client-side (SHA-256) inside the page; progress lives in the
+# browser only. Organizer answer keys are kept OUT of the repo. Add a CTF by
+# dropping its HTML in theme_ctfs/ and appending a dict here.
+THEME_CTFS_DIR = os.path.join(APP_DIR, "theme_ctfs")
+THEME_CTFS = [
+    {
+        "slug": "alpha-fox-zero",
+        "title": "Protocol: Alpha Fox Zero",
+        "tagline": "Nine rooms. One guest. Get off the grid.",
+        "blurb": "A spy-thriller escape room in nine challenges &mdash; crypto, "
+                 "network forensics, OSINT, steganography, cracking, OPSEC and "
+                 "signals &mdash; across the burned safe house CINDERBLOCK. "
+                 "<b>AFZ{...}</b> flags, 1,650 points, progress saved in your browser.",
+        "file": "alpha-fox-zero.html",
+    },
+]
+THEME_CTFS_BY_SLUG = {t["slug"]: t for t in THEME_CTFS}
+
 # ── Progressive hints ─────────────────────────────────────────────────────────
 # Three tiers per challenge, each revealed only on click. The old always-visible
 # "Hint:" line gave away the exact command before a student had tried anything;
@@ -1566,6 +1586,7 @@ SITE_HEADER = """
     <a href="/"{% if active == 'challenges' %} aria-current="page"{% endif %}>Challenges</a>
     <a href="/docs"{% if active == 'docs' %} aria-current="page"{% endif %}>Documents</a>
     <a href="/games"{% if active == 'games' %} aria-current="page"{% endif %}>Learning Games</a>
+    <a href="/theme-ctfs"{% if active == 'theme-ctfs' %} aria-current="page"{% endif %}>Theme CTFs</a>
     {% if active == 'instructor' %}<a href="/instructor" aria-current="page">Instructor</a>{% endif %}
   </nav>
 </header>
@@ -2274,6 +2295,48 @@ GAMES_PAGE = """<!DOCTYPE html><html lang="en">
 </body></html>
 """
 
+THEME_CTFS_PAGE = """<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme CTFs \u00b7 Cyber Training Academy</title>
+""" + FAVICON_LINK + """
+<style>
+""" + BASE_STYLE + """
+.wrap { max-width: 760px; margin: 0 auto; padding: 2rem; }
+.page-title { font-size:1.5rem; font-weight:700; color:var(--neon); margin-bottom:0.3rem; }
+.page-sub { color:var(--dim); font-size:0.85rem; margin-bottom:1.5rem; }
+.game-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:6px;
+  padding:1rem 1.2rem; margin-bottom:0.9rem;
+}
+.game-head { display:flex; align-items:baseline; gap:0.8rem; flex-wrap:wrap; }
+.game-title { color:var(--text); font-size:1.1rem; font-weight:700; }
+.game-tag { color:var(--neon2); font-size:0.8rem; }
+.game-blurb { color:var(--dim); font-size:0.88rem; margin:0.6rem 0 0.9rem; }
+.empty { color:var(--dim); font-size:0.85rem; }
+</style>
+</head>
+<body>
+""" + SITE_HEADER + """
+<div class="wrap">
+  <div class="page-title">Theme CTFs</div>
+  <div class="page-sub">Standalone, story-driven CTFs. Each opens in its own page; progress is saved in your browser.</div>
+  {% for t in ctfs %}
+  <div class="game-card">
+    <div class="game-head">
+      <span class="game-title">{{ t.title }}</span>
+      {% if t.tagline %}<span class="game-tag">{{ t.tagline }}</span>{% endif %}
+    </div>
+    <div class="game-blurb">{{ t.blurb|safe }}</div>
+    <a class="btn-link" href="/theme-ctfs/{{ t.slug|urlencode }}" target="_blank" rel="noopener">Enter &rarr;</a>
+  </div>
+  {% else %}
+  <p class="empty">No theme CTFs yet.</p>
+  {% endfor %}
+</div>
+</body></html>
+"""
+
 SPLASH_PAGE = """<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2625,6 +2688,19 @@ def game(slug):
     if not g:
         return "Game not found", 404
     return send_from_directory(GAMES_DIR, g["file"])
+
+
+@app.route("/theme-ctfs")
+def theme_ctfs():
+    return render_template_string(THEME_CTFS_PAGE, ctfs=THEME_CTFS, **header_ctx("theme-ctfs"))
+
+
+@app.route("/theme-ctfs/<slug>")
+def theme_ctf(slug):
+    t = THEME_CTFS_BY_SLUG.get(slug)
+    if not t:
+        return "CTF not found", 404
+    return send_from_directory(THEME_CTFS_DIR, t["file"])
 
 
 # ── Challenge 5: header endpoint ──────────────────────────────────────────────
