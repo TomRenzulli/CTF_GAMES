@@ -972,6 +972,17 @@ THEME_CTFS = [
                  "<b>AFZ{...}</b> flags, 1,650 points, progress saved in your browser.",
         "file": "alpha-fox-zero.html",
     },
+    {
+        "slug": "night-ledger",
+        "title": "Night Ledger",
+        "tagline": "Nine boxes. Ninety minutes. Lock the vault back down.",
+        "blurb": "An incident-response night at a private bank &mdash; a wall of "
+                 "safe-deposit boxes, each a breached system you secure in turn: "
+                 "log triage, a leaked portal, hashes, steganography, reversing, "
+                 "exfil forensics and OPSEC, against a 90-minute clock. "
+                 "<b>NL{...}</b> flags, 1,750 points, progress saved in your browser.",
+        "file": "night-ledger.html",
+    },
 ]
 THEME_CTFS_BY_SLUG = {t["slug"]: t for t in THEME_CTFS}
 

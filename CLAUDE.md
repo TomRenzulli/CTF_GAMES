@@ -32,7 +32,7 @@ BERACTF/
 ├── static/                   # Self-hosted JetBrains Mono (woff2) + fonts.css + OFL.txt
 ├── docs/                     # Help material shown on the /docs tab — drop files in here
 ├── games/                    # Self-contained HTML learning games for the /games tab (e.g. dockpunch.html)
-├── theme_ctfs/               # Self-contained HTML theme CTFs for the /theme-ctfs tab (e.g. alpha-fox-zero.html)
+├── theme_ctfs/               # Self-contained HTML theme CTFs for the /theme-ctfs tab (alpha-fox-zero.html, night-ledger.html)
 ├── docs_src/                 # HTML+CSS sources for the quick-reference PDFs (regenerate, don't re-author)
 │   ├── Beginner's Guide to Cyber & CTFs.pdf
 │   ├── CTF_VM_Setup_Guide.pdf
@@ -222,6 +222,17 @@ room hides a 168-char zero-width-Unicode payload in the "note from M."; preserve
 `U+200B`/`U+200C` characters exactly when editing the file. **The organizer answer key
 (`SOLUTIONS.md`) is deliberately NOT in the repo** — it's marked "do not distribute to
 players"; keep it out.
+
+Second theme CTF is **Night Ledger** (`theme_ctfs/night-ledger.html`) — a 9-box
+incident-response night at a private bank (`NL{...}` flags, 1,750 pts) covering log
+triage, a leaked portal, hashes, steganography, reversing, exfil forensics and OPSEC,
+against a 90-minute clock. Boxes: `lobby`/`chatter`/`portal`/`hash`/`still`/`rev`/
+`exfil`/`badges`/`final`. Fully self-contained: flags graded client-side (`.trim()
+.toLowerCase()` → SHA-256 vs the embedded `D.hashes`), progress in `localStorage` key
+`nl-state`. The `still` box embeds a 360×220 PNG as an inline base64 blob (~87 KB) —
+**don't reflow or line-wrap it**. The bait string `NL{nice_try_analyst}` deliberately
+trips an in-page "silent alarm"; it's a decoy, not a real flag. Google Fonts `<link>`s
+were stripped here too (system-font fallback); do not reintroduce a remote font.
 
 ### Header
 The brand text in the top-left is an `<a href="/">` (`.brand` class) — the home button.
