@@ -1470,6 +1470,16 @@ body {
 }
 a { color: var(--neon); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* Skip link — WCAG 2.4.1 Bypass Blocks. Off-screen until focused by keyboard. */
+.skip-link {
+  position: absolute; left: 0.5rem; top: -3rem;
+  z-index: 1000;
+  background: var(--neon); color: var(--bg);
+  padding: 0.6rem 1rem; border-radius: 4px;
+  font-weight: 700; font-size: 0.85rem;
+  transition: top 0.15s ease;
+}
+.skip-link:focus { top: 0.5rem; text-decoration: none; outline: 2px solid var(--neon2); outline-offset: 2px; }
 .btn-link {
   display: inline-block;
   padding: 0.3rem 0.8rem;
@@ -1521,7 +1531,8 @@ code {
 .site-header .stats-chip { margin-left: auto; font-size: 0.8rem; color: var(--dim); }
 .site-header .stats-chip b { color: var(--neon); }
 .site-header nav { display: flex; gap: 1.2rem; align-items: center; }
-.site-header nav a { font-size: 0.8rem; color: var(--dim); }
+/* Vertical padding brings the tap target to >=24px tall — WCAG 2.5.8 Target Size. */
+.site-header nav a { font-size: 0.8rem; color: var(--dim); padding: 0.35rem 0; display: inline-block; }
 .site-header nav a:hover { color: var(--neon); }
 .site-header nav a[aria-current="page"] {
   color: var(--neon);
@@ -1550,6 +1561,7 @@ code {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   padding: 0.2rem 0.5rem;
+  min-height: 24px;   /* WCAG 2.5.8 Target Size (minimum) */
   cursor: pointer;
 }
 .copy-btn:hover { color: var(--neon); border-color: var(--neon); }
@@ -1585,6 +1597,7 @@ code {
 # controls the score chip. Challenge totals come from TOTAL_CHALLENGES, never
 # a hardcoded 20.
 SITE_HEADER = """
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="site-header">
   <a href="/" class="brand" title="Home" aria-label="Home"><span class="brand-mark">🛡 CYBER</span><span class="brand-sub">TRAINING ACADEMY</span></a>
   {% if show_stats %}
@@ -1687,6 +1700,7 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
 <body>
 <!-- FLAG{source_code_tells_all} -->
 """ + SITE_HEADER + """
+<main id="main-content">
 <div class="hero">
   <h1>Training Academy</h1>
   <p>{{ total_challenges }} CHALLENGES · {{ modules|length }} TRACKS · CYBER CTF CLUB</p>
@@ -1722,6 +1736,7 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
   </a>
 {% endfor %}
 </div>
+</main>
 </body></html>
 """
 
@@ -1822,6 +1837,7 @@ MODULE_PAGE = """<!DOCTYPE html><html lang="en">
 <body>
 <!-- FLAG{source_code_tells_all} -->
 """ + SITE_HEADER + """
+<main id="main-content">
 <div class="hero">
   <div class="crumb"><a href="/">← All tracks</a></div>
   <h1>{{ module.icon }} {{ module.name }}</h1>
@@ -1861,6 +1877,7 @@ MODULE_PAGE = """<!DOCTYPE html><html lang="en">
   {% endif %}
 {% endfor %}
 </div>
+</main>
 </body></html>
 """
 
@@ -2077,12 +2094,13 @@ CHALLENGE_PAGE = """<!DOCTYPE html><html lang="en">
 </head>
 <body>
 """ + SITE_HEADER + """
+<main id="main-content">
 <div class="wrap">
   <div class="crumb">
     <a href="/">All tracks</a> &nbsp;/&nbsp; <a href="/module/{{ module.slug }}">{{ module.icon }} {{ module.name }}</a>
   </div>
   <div class="cnum">CHALLENGE {{ '%02d'|format(c.id) }} &nbsp;·&nbsp; {{ pos }} of {{ mod_count }} in this track</div>
-  <div class="ctitle">{{ c.title }} <span class="pts-badge">{{ c.points }} pts</span></div>
+  <h1 class="ctitle">{{ c.title }} <span class="pts-badge">{{ c.points }} pts</span></h1>
   <div class="skill-tag">🎓 Skill: {{ c.skill }}</div>
 
   {% if solved %}
@@ -2220,6 +2238,7 @@ function toggleNotes(btn) {
   btn.setAttribute('aria-expanded', String(!isOpen));
 }
 </script>
+</main>
 </body></html>
 """
 
@@ -2245,19 +2264,21 @@ DOCS_PAGE = """<!DOCTYPE html><html lang="en">
 </head>
 <body>
 """ + SITE_HEADER + """
+<main id="main-content">
 <div class="wrap">
-  <div class="page-title">Documents</div>
+  <h1 class="page-title">Documents</h1>
   <div class="page-sub">One-pagers and reference material for the club.</div>
   {% for d in docs %}
   <div class="doc-row">
     <span class="doc-name">{{ d.title }}</span>
     <span class="doc-ext">{{ d.ext }}</span>
-    <a class="btn-link" href="/docs/{{ d.filename|urlencode }}" target="_blank">Open</a>
+    <a class="btn-link" href="/docs/{{ d.filename|urlencode }}" target="_blank" rel="noopener">Open</a>
   </div>
   {% else %}
   <p class="empty">No documents yet.</p>
   {% endfor %}
 </div>
+</main>
 </body></html>
 """
 
@@ -2286,8 +2307,9 @@ GAMES_PAGE = """<!DOCTYPE html><html lang="en">
 </head>
 <body>
 """ + SITE_HEADER + """
+<main id="main-content">
 <div class="wrap">
-  <div class="page-title">Learning Games</div>
+  <h1 class="page-title">Learning Games</h1>
   <div class="page-sub">Hands-on, play-in-the-browser tools for drilling real skills.</div>
   {% for g in games %}
   <div class="game-card">
@@ -2303,6 +2325,7 @@ GAMES_PAGE = """<!DOCTYPE html><html lang="en">
   <p class="empty">No games yet.</p>
   {% endfor %}
 </div>
+</main>
 </body></html>
 """
 
@@ -2329,8 +2352,9 @@ THEME_CTFS_PAGE = """<!DOCTYPE html><html lang="en">
 </head>
 <body>
 """ + SITE_HEADER + """
+<main id="main-content">
 <div class="wrap">
-  <div class="page-title">Theme CTFs</div>
+  <h1 class="page-title">Theme CTFs</h1>
   <div class="page-sub">Standalone, story-driven CTFs. Each opens in its own page; progress is saved in your browser.</div>
   {% for t in ctfs %}
   <div class="game-card">
@@ -2345,6 +2369,7 @@ THEME_CTFS_PAGE = """<!DOCTYPE html><html lang="en">
   <p class="empty">No theme CTFs yet.</p>
   {% endfor %}
 </div>
+</main>
 </body></html>
 """
 
@@ -2392,6 +2417,7 @@ SPLASH_PAGE = """<!DOCTYPE html><html lang="en">
 </style>
 </head>
 <body>
+<main id="main-content">
 <div class="gate">
   <div class="tag">\u26a0 STOP \u00b7 READ \u00b7 THEN PROCEED</div>
   <h1>You just clicked a link to a site called<br>&ldquo;should I click this link?&rdquo;</h1>
@@ -2441,6 +2467,7 @@ SPLASH_PAGE = """<!DOCTYPE html><html lang="en">
     clicking. If this link had been real, the right move was to close the tab.
   </p>
 </div>
+</main>
 </body></html>
 """
 
@@ -2484,8 +2511,9 @@ tr:hover td { background:rgba(0,255,157,0.03); }
 </head>
 <body>
 """ + SITE_HEADER + """
+<main id="main-content">
 <div class="wrap">
-  <div class="page-title">Instructor View</div>
+  <h1 class="page-title">Instructor View</h1>
   <div class="page-sub">
     Which challenge is burning the room. Sorted by failed attempts per solve, hardest first.
   </div>
@@ -2499,11 +2527,12 @@ tr:hover td { background:rgba(0,255,157,0.03); }
 
   {% if total_attempts %}
   <table>
+    <caption class="visually-hidden">Per-challenge attempts and solves, hardest first.</caption>
     <thead>
       <tr>
-        <th>#</th><th>Challenge</th><th>Category</th>
-        <th class="num">Attempts</th><th class="num">Solves</th>
-        <th class="num">Failed</th><th class="num">Fails / solve</th><th>Friction</th>
+        <th scope="col">#</th><th scope="col">Challenge</th><th scope="col">Category</th>
+        <th scope="col" class="num">Attempts</th><th scope="col" class="num">Solves</th>
+        <th scope="col" class="num">Failed</th><th scope="col" class="num">Fails / solve</th><th scope="col">Friction</th>
       </tr>
     </thead>
     <tbody>
@@ -2537,6 +2566,7 @@ tr:hover td { background:rgba(0,255,157,0.03); }
     the current meeting only.
   </div>
 </div>
+</main>
 </body></html>
 """
 
