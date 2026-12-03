@@ -63,6 +63,8 @@ Challenges are grouped into tracks (`module` on each challenge; `MODULES` define
 | 📧 Phishing & Email Forensics | 4 | 675 | Triage real .eml files: trace Received hops to the true origin, read SPF/DKIM/DMARC, unmask deceptive links, decode attachments safely. |
 | 🔌 Networking 101 | 6 | 600 | Fundamentals the other tracks assume: subnet/broadcast math, CIDR host counts, public vs private (RFC 1918), well-known ports, routing tables, DNS resolution order. All data is inline — no downloads. |
 | 🔧 Troubleshooting 101 | 6 | 775 | Diagnose a fault from real command output: dead link (NO-CARRIER), DNS vs connectivity, wrong subnet mask, missing default route, duplicate IP, firewall silently dropping a traceroute. Data inline. |
+| 📡 Protocols & Ports | 5 | 525 | What moves the data: OSI layers, the TCP three-way handshake, TCP vs UDP vs ICMP, the DHCP (DORA) lease, and naming a protocol from its well-known port. Data inline. |
+| 🧭 Routing & Delivery | 4 | 550 | How a packet picks its path: static vs learned routes, longest-prefix match, breaking a tie by metric, and hop count from TTL. Picks up where the default gateway leaves off. Data inline. |
 
 ## The Challenge Ladder
 Generated from the `CHALLENGES` list in `app.py` — regenerate rather than hand-editing.
@@ -136,14 +138,31 @@ Counts are derived at runtime (`TOTAL_CHALLENGES`, `CATEGORY_ORDER`), so this ta
 |43|Two Hosts, One Address|Addressing|Identifying an IP address conflict|125|
 |44|Blocked at the Border|Firewall|Reading a traceroute that stalls at a filter|150|
 
+### 📡 Protocols & Ports
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|45|Layer by Layer|OSI Model|Placing a network event on the correct OSI layer|100|
+|46|The Three-Way Handshake|Transport|Reading the TCP SYN / SYN-ACK / ACK handshake|100|
+|47|Connect or Fire-and-Forget|Transport|Telling TCP, UDP and ICMP apart by behaviour|100|
+|48|The DHCP Lease|Addressing|Reading a DHCP (DORA) lease exchange|125|
+|49|Name the Protocol|Protocols|Identifying a protocol from its well-known port|100|
+
+### 🧭 Routing & Delivery
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|50|Static or Learned|Routing|Telling static routes from dynamically learned ones|125|
+|51|Longest Prefix Wins|Routing|Applying longest-prefix-match route selection|150|
+|52|Lowest Metric Wins|Routing|Breaking a route tie by metric (after admin distance)|125|
+|53|Counting the Hops|Delivery|Computing hop count from TTL decrement|150|
+
 ---
 
-## Networking 101 & Troubleshooting 101 (inline-data tracks)
-Added as two separate tracks (slugs `networking`, `troubleshooting`). Unlike the
-packet/log/email tracks, these carry **no artifacts**: the data a student needs
-(`ip route`, `ss -tlnp`, a traceroute, a syslog line) is pasted into each challenge
-`story` inside a `<code class='block-code'>` block — so there are no `generate.py`
-files, no `/files/` downloads, and no routes for them. `.block-code` was given
+## Networking 101 / Troubleshooting 101 / Protocols & Ports / Routing & Delivery (inline-data tracks)
+Four tracks follow this pattern (slugs `networking`, `troubleshooting`, `protocols`,
+`routing`). Unlike the packet/log/email tracks, these carry **no artifacts**: the data
+a student needs (`ip route`, `ss -tlnp`, a DHCP log, a `show ip route`, a TTL value) is
+pasted into each challenge `story` inside a `<code class='block-code'>` block — so there
+are no `generate.py` files, no `/files/` downloads, and no routes for them. `.block-code` was given
 `white-space: pre-wrap` so these multi-line dumps render; it was previously only
 ever used for single-line snippets.
 

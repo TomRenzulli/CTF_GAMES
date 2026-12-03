@@ -883,6 +883,200 @@ CHALLENGES += [
 ]
 
 
+# ── Protocols & Ports + Routing & Delivery (inline-data tracks) ─────────────────
+CHALLENGES += [
+    {
+        "id": 45, "title": "45 · Layer by Layer",
+        "category": "OSI Model", "module": "protocols",
+        "skill": "Placing a network event on the correct OSI layer",
+        "story": "Your mentor quizzes you on the <b>OSI model</b> &mdash; the seven-layer map of "
+                 "what happens to data as it crosses a network. She lists one thing that happens "
+                 "at each layer:<br><br>"
+                 "<code class='block-code'>L7 Application   a browser forms an HTTP GET request\nL6 Presentation  TLS encrypts the session\nL5 Session       a login session is kept open\nL4 Transport     TCP splits data into segments and adds port numbers\nL3 Network       a router picks a path using the destination IP\nL2 Data Link     a switch forwards a frame using the destination MAC\nL1 Physical      bits become electrical signals on the copper</code><br>"
+                 "A switch has just forwarded a frame by looking up its <b>MAC address</b> table. "
+                 "Which OSI layer did that happen at &mdash; the number <i>and</i> the layer's name?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{layer_N_layer_name}</code> &mdash; the layer number, then its "
+                 "name lowercase with words joined by underscores (e.g. <code>FLAG{layer_3_network}</code>).",
+        "flag": "FLAG{layer_2_data_link}",
+        "points": 100,
+        "notes": [
+            ("The seven layers", "Top to bottom: 7 Application, 6 Presentation, 5 Session, 4 Transport, 3 Network, 2 Data Link, 1 Physical. Mnemonics: <i>All People Seem To Need Data Processing</i> (7&rarr;1) or <i>Please Do Not Throw Sausage Pizza Away</i> (1&rarr;7). Data is <b>encapsulated</b> going down the stack and <b>de-encapsulated</b> coming back up."),
+            ("Addresses live at different layers", "Layer 2 forwards by <b>MAC address</b> inside a <i>frame</i> and is local to one link &mdash; a switch works here. Layer 3 forwards by <b>IP address</b> inside a <i>packet</i> and can cross networks &mdash; a router works here. 'Switch = L2, router = L3' is the single most useful shortcut on this model."),
+            ("Why the model matters", "Troubleshooting runs bottom-up: confirm the link light (L1) before you blame DNS (L7). Security controls map to layers too &mdash; a firewall filtering ports is L4, one inspecting URLs is L7. Naming the layer tells you which tool to reach for."),
+            ("Key tools", "<code>ip link</code> (L1/L2) &nbsp;&middot;&nbsp; <code>ip neigh</code> / <code>arp -a</code> (L2 MACs) &nbsp;&middot;&nbsp; <code>ip route</code> (L3) &nbsp;&middot;&nbsp; <code>ss -tuna</code> (L4 ports) &nbsp;&middot;&nbsp; Wireshark expands every layer of a packet in its detail pane"),
+        ],
+    },
+    {
+        "id": 46, "title": "46 · The Three-Way Handshake",
+        "category": "Transport", "module": "protocols",
+        "skill": "Reading the TCP three-way handshake",
+        "story": "Before TCP sends a single byte of data it does a handshake. Here are the first "
+                 "three packets of a new connection from <code>10.0.0.9</code> to a web server on "
+                 "<code>10.0.0.80:443</code>:<br><br>"
+                 "<code class='block-code'>No.  Source      Dest        Info\n1    10.0.0.9    10.0.0.80   [SYN]       Seq=0\n2    10.0.0.80   10.0.0.9    [SYN, ACK]  Seq=0 Ack=1\n3    10.0.0.9    10.0.0.80   [ACK]       Seq=1 Ack=1</code><br>"
+                 "Name the TCP flag(s) set in each of the three packets, in order.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{p1_p2_p3}</code> &mdash; the flag(s) of packet 1, then 2, "
+                 "then 3, lowercase; a packet with two flags is written as one word (an "
+                 "<code>ACK</code>+<code>RST</code> packet would be <code>ackrst</code>). Join the three with underscores.",
+        "flag": "FLAG{syn_synack_ack}",
+        "points": 100,
+        "notes": [
+            ("SYN, SYN-ACK, ACK", "A TCP connection opens with three packets: the client sends <b>SYN</b> ('let's talk, here's my sequence number'), the server replies <b>SYN-ACK</b> (acknowledges the client and sends its own SYN), and the client sends <b>ACK</b>. Only then does data flow &mdash; the 'three-way handshake'."),
+            ("The control flags", "<b>SYN</b> opens, <b>ACK</b> acknowledges received data, <b>FIN</b> politely closes, <b>RST</b> abruptly resets (port closed / refused). A SYN with no matching SYN-ACK means nothing is listening or something dropped it."),
+            ("Why it matters for security", "A <b>SYN scan</b> sends SYNs and reads the reply &mdash; SYN-ACK means open, RST means closed &mdash; without finishing the handshake (see <i>Scan Signatures</i>). A flood of half-open SYNs with no final ACK is a <b>SYN flood</b> DoS. The handshake is where a lot of recon and abuse begins."),
+            ("Key tools", "Wireshark colourises the handshake; filter <code>tcp.flags.syn==1</code> &nbsp;&middot;&nbsp; <code>tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==1</code> finds SYN-ACKs (open ports) &nbsp;&middot;&nbsp; <code>ss -t state syn-sent</code> shows your own half-open connections"),
+        ],
+    },
+    {
+        "id": 47, "title": "47 · Connect or Fire-and-Forget",
+        "category": "Transport", "module": "protocols",
+        "skill": "Telling TCP, UDP and ICMP apart by behaviour",
+        "story": "Three protocols, three jobs. Here's how each behaves:<br><br>"
+                 "<code class='block-code'>A  connection-oriented, reliable, ordered; 3-way handshake; uses ports\n   -> the web (HTTP/HTTPS), SSH, server-to-server email\nB  connectionless, no handshake, no delivery guarantee, low overhead; uses ports\n   -> DNS lookups, DHCP, live video/voice (VoIP)\nC  no ports at all; carries control and error/diagnostic messages\n   -> ping and traceroute</code><br>"
+                 "And their IP protocol numbers:<br><br>"
+                 "<code class='block-code'>IP protocol numbers:   ICMP = 1    TCP = 6    UDP = 17</code><br>"
+                 "<b>ping</b> and <b>traceroute</b> open no connection and use no ports &mdash; they ride on "
+                 "protocol <b>C</b>. Name that protocol and give its IP protocol number.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{protocol_proto_N}</code> &mdash; the protocol name lowercase, "
+                 "then its IP protocol number (e.g. <code>FLAG{tcp_proto_6}</code>).",
+        "flag": "FLAG{icmp_proto_1}",
+        "points": 100,
+        "notes": [
+            ("TCP vs UDP", "<b>TCP</b> (proto 6) sets up a connection and guarantees every byte arrives in order &mdash; at the cost of handshakes and retransmits. <b>UDP</b> (proto 17) just fires packets with no setup and no guarantee &mdash; faster and lighter, which is why DNS, DHCP and real-time voice/video use it. 'Reliable but chatty' vs 'fast but lossy'."),
+            ("ICMP is neither", "<b>ICMP</b> (proto 1) doesn't carry your data at all &mdash; it carries <i>control</i> messages <i>about</i> the network: echo request/reply (<code>ping</code>), time-exceeded (how <code>traceroute</code> works) and destination-unreachable. It has <b>no port numbers</b>, so you can't 'connect to a port' with ping."),
+            ("Why it matters", "Pick the wrong lens and you waste time &mdash; hunting a TCP handshake in UDP traffic, or expecting ports on ICMP. Firewalls often drop ICMP, which is exactly why a host can be up yet not answer ping (see <i>Blocked at the Border</i>). The protocol tells you what evidence even exists."),
+            ("Key tools", "Wireshark filters <code>tcp</code>, <code>udp</code>, <code>icmp</code> &nbsp;&middot;&nbsp; <code>ping</code> / <code>traceroute</code> (ICMP) &nbsp;&middot;&nbsp; <code>traceroute -T</code> switches to TCP when ICMP is filtered &nbsp;&middot;&nbsp; <code>/etc/protocols</code> lists the IP protocol numbers"),
+        ],
+    },
+    {
+        "id": 48, "title": "48 · The DHCP Lease",
+        "category": "Addressing", "module": "protocols",
+        "skill": "Reading a DHCP (DORA) lease exchange",
+        "story": "A laptop joins the network and gets an address automatically. That's <b>DHCP</b>, a "
+                 "four-step exchange nicknamed <b>DORA</b>. Here's the conversation from the DHCP "
+                 "server's log:<br><br>"
+                 "<code class='block-code'>DHCPDISCOVER from 3c:5a:b4:21:9f:07 via eth0\nDHCPOFFER    on 10.0.0.50 to 3c:5a:b4:21:9f:07\nDHCPREQUEST  for 10.0.0.50 from 3c:5a:b4:21:9f:07\nDHCPACK      on 10.0.0.50 to 3c:5a:b4:21:9f:07  lease-time 86400</code><br>"
+                 "The handshake completed. Which IPv4 address did the laptop end up leased?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{leased_a_b_c_d}</code> &mdash; the leased IPv4 address with "
+                 "dots written as underscores (e.g. <code>FLAG{leased_192_168_0_5}</code>).",
+        "flag": "FLAG{leased_10_0_0_50}",
+        "points": 125,
+        "notes": [
+            ("DORA", "DHCP assigns addresses in four steps: <b>D</b>iscover (client broadcasts 'anyone there?'), <b>O</b>ffer (server proposes an address), <b>R</b>equest (client asks for that specific one), <b>A</b>ck (server confirms and the lease starts). The address isn't really yours until the <b>ACK</b> &mdash; Offer is only a proposal."),
+            ("A lease is more than an IP", "DHCP hands out the <b>subnet mask</b>, <b>default gateway</b>, <b>DNS servers</b> and a <b>lease time</b> (here 86400 s = 24 h) as well. A rogue DHCP server can therefore redirect all your traffic by handing out a malicious gateway or DNS &mdash; which is why rogue-DHCP is a real attack."),
+            ("Why it matters", "Most 'wrong IP / no IP' problems are DHCP: an exhausted pool, no DHCP server reachable (you fall back to a <code>169.254.x.x</code> APIPA address), or two servers fighting. Reading the DORA exchange shows exactly how far the client got before it failed."),
+            ("Key tools", "<code>ip addr</code> to see what you got &nbsp;&middot;&nbsp; <code>sudo dhclient -v eth0</code> to watch DORA live &nbsp;&middot;&nbsp; lease files under <code>/var/lib/dhcp/</code> &nbsp;&middot;&nbsp; Wireshark filter <code>bootp</code> &nbsp;&middot;&nbsp; a <code>169.254.x.x</code> address means DHCP never answered"),
+        ],
+    },
+    {
+        "id": 49, "title": "49 · Name the Protocol",
+        "category": "Protocols", "module": "protocols",
+        "skill": "Identifying an application protocol from its well-known port",
+        "story": "A host has four outbound connections open. From the ports alone you can tell what "
+                 "each one is:<br><br>"
+                 "<code class='block-code'>Proto  Local            Peer                State\ntcp    10.0.0.9:51012   198.51.100.7:21     ESTABLISHED\ntcp    10.0.0.9:51013   198.51.100.7:22     ESTABLISHED\ntcp    10.0.0.9:51014   198.51.100.9:25     ESTABLISHED\ntcp    10.0.0.9:51015   198.51.100.9:443    ESTABLISHED</code><br>"
+                 "One of these is this host handing a message off to another mail server &mdash; the "
+                 "classic, often-unencrypted <b>server-to-server mail transfer</b> protocol, on its "
+                 "well-known port. Name the protocol and its port.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{protocol_on_PORT}</code> &mdash; the protocol name lowercase, "
+                 "then its port number (e.g. <code>FLAG{dns_on_53}</code>).",
+        "flag": "FLAG{smtp_on_25}",
+        "points": 100,
+        "notes": [
+            ("The core well-known ports", "Memorise the top handful: <b>21</b> FTP, <b>22</b> SSH, <b>23</b> Telnet, <b>25</b> SMTP (mail transfer), <b>53</b> DNS, <b>80</b> HTTP, <b>110</b> POP3, <b>143</b> IMAP, <b>443</b> HTTPS, <b>3389</b> RDP. The port usually names the protocol before you ever see the payload."),
+            ("Mail uses several ports", "Server-to-server <b>mail transfer</b> is <b>SMTP on 25</b> &mdash; historically cleartext, which is why it's an interception and exfiltration concern. Clients <i>submit</i> mail on 587 (or 465 with TLS) and <i>read</i> it with IMAP (143/993) or POP3 (110/995). 'Transfer between servers' specifically means 25."),
+            ("Cleartext vs encrypted", "FTP (21), Telnet (23), SMTP (25), HTTP (80) and POP3/IMAP (110/143) are cleartext by default &mdash; anything on them can be read off the wire (see <i>Cleartext Credentials</i>). Their encrypted counterparts &mdash; SSH (22), HTTPS (443), SMTPS/IMAPS/POP3S &mdash; are what you want to see in a capture."),
+            ("Key tools", "<code>ss -tnp</code> / <code>netstat -tnp</code> for connections &nbsp;&middot;&nbsp; <code>/etc/services</code> maps ports to names &nbsp;&middot;&nbsp; <code>nmap -sV</code> confirms the real service behind a port &nbsp;&middot;&nbsp; Wireshark's <i>Statistics &rarr; Conversations</i> groups traffic by port"),
+        ],
+    },
+    {
+        "id": 50, "title": "50 · Static or Learned",
+        "category": "Routing", "module": "routing",
+        "skill": "Telling static routes from dynamically learned ones",
+        "story": "A router's table says not just where traffic goes but <b>how it learned each route</b> "
+                 "&mdash; the code letter at the start of the line. Here's <code>show ip route</code>:<br><br>"
+                 "<code class='block-code'>Codes: C connected, S static, O OSPF, R RIP\n\nC    10.0.0.0/24   is directly connected, Gig0/0\nO    10.1.0.0/16   [110/20]  via 10.0.0.2, Gig0/0\nS    10.2.0.0/24   [1/0]     via 10.0.0.3\nO    10.3.0.0/16   [110/30]  via 10.0.0.2, Gig0/0\nR    10.4.0.0/16   [120/4]   via 10.0.0.4</code><br>"
+                 "One of these routes was typed in by hand (an administrator configured it) rather than "
+                 "learned from a routing protocol. Which destination network does that static route reach?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{static_route_to_a_b_c_d}</code> &mdash; the destination network "
+                 "address (not the mask) with dots as underscores (e.g. <code>FLAG{static_route_to_172_16_0_0}</code>).",
+        "flag": "FLAG{static_route_to_10_2_0_0}",
+        "points": 125,
+        "notes": [
+            ("Static vs dynamic", "A <b>static</b> route (code <code>S</code>) is configured by hand and never changes on its own &mdash; simple and predictable, but someone must update it when the network changes. A <b>dynamic</b> route is learned from a protocol like <b>OSPF</b> (<code>O</code>) or <b>RIP</b> (<code>R</code>), which adapts automatically as links come and go."),
+            ("Reading the codes", "The leading letter is how the route was learned: <code>C</code> connected (a directly attached subnet), <code>S</code> static, <code>O</code> OSPF, <code>R</code> RIP, <code>B</code> BGP. The bracket <code>[AD/metric]</code> is the administrative distance and the protocol's metric &mdash; the subject of the next two challenges."),
+            ("Why it matters", "Static routes suit small or stub networks and the default route; at scale they become a maintenance trap and a security risk if a stale one points somewhere it shouldn't. Dynamic protocols scale but can be attacked (route injection) if unauthenticated. Knowing which is which tells you where &mdash; and by whom &mdash; a change is made."),
+            ("Key tools", "Cisco <code>show ip route</code> &nbsp;&middot;&nbsp; Linux <code>ip route show</code> (routes you added appear as <code>proto static</code>; learned ones as <code>proto zebra/bird</code>) &nbsp;&middot;&nbsp; <code>ip route get &lt;ip&gt;</code> shows which route would actually be used"),
+        ],
+    },
+    {
+        "id": 51, "title": "51 · Longest Prefix Wins",
+        "category": "Routing", "module": "routing",
+        "skill": "Applying longest-prefix-match route selection",
+        "story": "When several routes could all deliver a packet, a router uses the <b>most specific</b> one "
+                 "&mdash; the longest prefix (biggest mask) that still contains the destination. Not the "
+                 "first match, not the default. A packet is headed for <code>10.5.3.9</code>:<br><br>"
+                 "<code class='block-code'>Destination    Next hop\n0.0.0.0/0      via 203.0.113.1   (default)\n10.0.0.0/8     via 10.0.0.1\n10.5.0.0/16    via 10.5.0.1\n10.9.0.0/16    via 10.9.0.1</code><br>"
+                 "Three of these routes <i>contain</i> <code>10.5.3.9</code>; the router installs the one with "
+                 "the longest prefix. Which route wins &mdash; give its network and prefix length?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{via_a_b_c_d_NN}</code> &mdash; the winning route's network with "
+                 "dots as underscores, then its prefix length (the default route would be <code>FLAG{via_0_0_0_0_0}</code>).",
+        "flag": "FLAG{via_10_5_0_0_16}",
+        "points": 150,
+        "notes": [
+            ("Longest prefix match", "The table is searched for <i>every</i> route that contains the destination, then the one with the <b>longest prefix</b> (most 1-bits in the mask, i.e. most specific) is chosen. <code>/16</code> beats <code>/8</code> beats the <code>/0</code> default &mdash; so a specific route overrides the catch-all without deleting it."),
+            ("Is the destination even in the route?", "A destination is 'in' a route if its bits match the network's bits for the length of the prefix. <code>10.5.3.9</code> matches <code>10.5.0.0/16</code> (first 16 bits, <code>10.5</code>, agree) but <i>not</i> <code>10.9.0.0/16</code> (second octet differs). Check membership first, then compare prefix lengths among those that match."),
+            ("The default route is just /0", "<code>0.0.0.0/0</code> contains <i>every</i> address at prefix length 0, so it always loses to any more-specific match and only wins when nothing else does &mdash; the 'route of last resort'. Removing it is the 'missing default route' fault from Troubleshooting 101."),
+            ("Key tools", "<code>ip route get 10.5.3.9</code> asks the kernel which route it would actually pick &mdash; the fastest way to confirm longest-prefix-match &nbsp;&middot;&nbsp; <code>ip route show</code> / <code>show ip route</code> to read the table &nbsp;&middot;&nbsp; <code>ipcalc</code> to confirm membership"),
+        ],
+    },
+    {
+        "id": 52, "title": "52 · Lowest Metric Wins",
+        "category": "Routing", "module": "routing",
+        "skill": "Breaking a route tie by metric",
+        "story": "Longest-prefix-match can tie: two routes to the <b>same</b> network with the <b>same</b> "
+                 "prefix, from the same protocol. The router breaks the tie with the <b>metric</b> &mdash; "
+                 "the path's cost &mdash; and installs the <b>lowest</b> one. Both of these reach "
+                 "<code>10.9.0.0/16</code>, learned by OSPF:<br><br>"
+                 "<code class='block-code'>O  10.9.0.0/16  [110/30]  via 192.0.2.1,  Gig0/0\nO  10.9.0.0/16  [110/10]  via 192.0.2.2,  Gig0/1</code><br>"
+                 "The bracket is <code>[administrative-distance/metric]</code>. Same network, same prefix, "
+                 "same protocol &mdash; so the <b>metric</b> decides. What is the metric of the route the "
+                 "router actually installs?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{lowest_metric_NN}</code> &mdash; the winning (lowest) metric "
+                 "value (e.g. <code>FLAG{lowest_metric_5}</code>).",
+        "flag": "FLAG{lowest_metric_10}",
+        "points": 125,
+        "notes": [
+            ("Metric = cost", "When two routes are otherwise equal the <b>metric</b> decides, and <b>lower is better</b>. It's the protocol's measure of how 'expensive' a path is &mdash; OSPF derives it from link bandwidth, RIP from hop count. The router installs the lowest-metric path and keeps the other in reserve."),
+            ("Administrative distance comes first", "The first bracket number is the <b>administrative distance</b> &mdash; how much the router trusts the <i>source</i> of the route (connected 0, static 1, OSPF 110, RIP 120). AD is compared <i>before</i> metric and only matters when routes come from <b>different</b> protocols. Here both are OSPF (AD 110), so AD ties and the metric is the tie-breaker."),
+            ("Why it matters", "This is how a network prefers the fast link and fails over to the slow one: give the backup a higher metric and it only carries traffic when the primary drops. Mis-set a metric and traffic takes the scenic route &mdash; the classic 'it works but it's slow' fault."),
+            ("Key tools", "<code>show ip route</code> shows the installed route; <code>show ip ospf</code> / <code>show ip protocols</code> the metrics &nbsp;&middot;&nbsp; on Linux <code>ip route</code> shows a <code>metric</code> value and <code>ip route get</code> the chosen path &nbsp;&middot;&nbsp; lower metric = preferred"),
+        ],
+    },
+    {
+        "id": 53, "title": "53 · Counting the Hops",
+        "category": "Delivery", "module": "routing",
+        "skill": "Computing hop count from TTL decrement",
+        "story": "Every IP packet carries a <b>TTL</b> (time to live) that each router <b>decrements by one</b> "
+                 "as it forwards the packet. It stops packets looping forever, and it's exactly how "
+                 "<code>traceroute</code> maps a path. A packet arrives at your host and you inspect it:<br><br>"
+                 "<code class='block-code'>$ tshark -r capture.pcap -Y 'ip.src==198.51.100.20' -T fields -e ip.ttl\n57</code><br>"
+                 "The sender is a Linux host, which starts TTL at the common default of <b>64</b>. The packet "
+                 "arrived with TTL <b>57</b>, so each router in between subtracted one. How many hops away "
+                 "is the sender?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{NN_hops}</code> &mdash; the number of hops (e.g. <code>FLAG{3_hops}</code>).",
+        "flag": "FLAG{7_hops}",
+        "points": 150,
+        "notes": [
+            ("TTL counts down", "The IPv4 <b>TTL</b> field (IPv6 calls it <i>hop limit</i>) starts at a sender default and each router subtracts one. At 0 the packet is dropped and an ICMP <i>time-exceeded</i> is returned &mdash; and that drop-and-report is exactly what <code>traceroute</code> exploits by sending packets with TTL 1, 2, 3&hellip; to reveal each hop in turn."),
+            ("Common starting values", "Defaults differ by OS: <b>Linux/macOS start at 64</b>, <b>Windows at 128</b>, many routers at 255. A received TTL near 60 came from a *nix host a few hops away; one near 120 from Windows. Starting default &minus; received TTL = hops traversed &mdash; also a crude OS fingerprint."),
+            ("Why it matters", "A sudden change in a host's observed TTL can mean the path changed or that something is relaying/spoofing it. Low TTLs that never finish a traceroute point to a routing loop. And a mis-set low TTL can make a distant service simply unreachable."),
+            ("Key tools", "<code>ping</code> prints the reply TTL &nbsp;&middot;&nbsp; <code>traceroute</code> / <code>tracepath</code> / <code>mtr</code> walk the hops &nbsp;&middot;&nbsp; Wireshark field <code>ip.ttl</code> &nbsp;&middot;&nbsp; <code>tshark -T fields -e ip.ttl</code> as shown"),
+        ],
+    },
+]
+
+
 # ── Modules / tracks ──────────────────────────────────────────────────────────
 # The ladder outgrew a single grid at ~20 cards, so challenges are grouped into
 # tracks. `module` on each challenge is the slug; anything without one falls back
@@ -925,6 +1119,20 @@ MODULES = [
         "blurb": "Diagnose a broken network from real command output: dead links, "
                  "DNS vs connectivity, wrong masks, missing default routes, IP "
                  "conflicts and traffic silently dropped at a firewall.",
+    },
+    {
+        "slug": "protocols", "name": "Protocols & Ports", "icon": "📡",
+        "level": "Core skill",
+        "blurb": "What actually moves the data: the OSI layers, the TCP three-way "
+                 "handshake, TCP vs UDP vs ICMP, the DHCP (DORA) lease, and naming a "
+                 "protocol from its well-known port. All data is inline — no downloads.",
+    },
+    {
+        "slug": "routing", "name": "Routing & Delivery", "icon": "🧭",
+        "level": "Core skill",
+        "blurb": "How a packet picks its path: static vs learned routes, longest-prefix "
+                 "match, breaking a tie by metric, and reading hop count from a packet's "
+                 "TTL. Picks up where the default gateway leaves off. Data inline.",
     },
 ]
 MODULE_BY_SLUG = {m["slug"]: m for m in MODULES}
@@ -1196,6 +1404,36 @@ HINT_TIERS.update({
          ("Exact command", "<code>traceroute -T -p 443 203.0.113.10</code> &nbsp;— if TCP passes where ICMP dies, it's filtering, not an outage")],
 })
 
+HINT_TIERS.update({
+    45: [("Nudge", "A switch doesn't understand IP addresses — it only knows hardware (MAC) addresses. Which layer owns MACs and frames?"),
+         ("Method", "Find the row whose description is 'a switch forwards a frame by MAC'. Read its layer number and name, lowercase, joined with underscores."),
+         ("Exact command", "It's the <code>L2 Data Link</code> row — number 2, name 'Data Link'. Assemble per the format.")],
+    46: [("Nudge", "Read the <code>Info</code> column. Packet 2 has two flags set at once — combine those into one word."),
+         ("Method", "Packet 1 is a single flag, packet 2 is its two flags written as one word, packet 3 is a single flag. Lowercase each and join the three with underscores."),
+         ("Exact command", "Packet 1 = <code>syn</code>, packet 2 = the two combined = <code>synack</code>, packet 3 = <code>ack</code>. Assemble per the format.")],
+    47: [("Nudge", "ping and traceroute connect to no port — that rules out the two port-using protocols. Which one has no ports?"),
+         ("Method", "Match the 'no ports, ping/traceroute' behaviour (C) to a protocol name, then read that name's number from the IP-protocol-numbers line."),
+         ("Exact command", "C with no ports is <code>ICMP</code>, and the table lists ICMP = <code>1</code>. Assemble per the format.")],
+    48: [("Nudge", "The address is only final once the server says ACK — not at the Offer. Which line is the ACK?"),
+         ("Method", "Read the <code>DHCPACK</code> line; the address after <code>on</code> is the confirmed lease. Write it with underscores instead of dots."),
+         ("Exact command", "The <code>DHCPACK on 10.0.0.50</code> line confirms the lease — format that address as the flag.")],
+    49: [("Nudge", "Mail transferred <i>between servers</i> has one classic port, and it's one of the four shown. It isn't the web ports."),
+         ("Method", "Rule out FTP (21), SSH (22) and HTTPS (443). The remaining port is the server-to-server mail port; name its protocol and the port."),
+         ("Exact command", "Port <code>25</code> is SMTP — server-to-server mail transfer. Format per the flag.")],
+    50: [("Nudge", "The <code>Codes:</code> legend at the top says what each starting letter means. Which letter is 'static'?"),
+         ("Method", "Find the line whose code is <code>S</code>, read its destination network (the part before the <code>/</code>), and write it with underscores."),
+         ("Exact command", "The <code>S 10.2.0.0/24</code> line is the static route — destination network 10.2.0.0. Format per the flag.")],
+    51: [("Nudge", "First cross off any route that doesn't actually contain <code>10.5.3.9</code> — check the second octet. Then, among what's left, the bigger prefix number wins."),
+         ("Method", "10.5.3.9 is inside 0.0.0.0/0, 10.0.0.0/8 and 10.5.0.0/16, but not 10.9.0.0/16. The longest prefix of those three is /16."),
+         ("Exact command", "<code>ip route get 10.5.3.9</code> would return the <code>10.5.0.0/16</code> route — network 10.5.0.0, prefix 16. Format per the flag.")],
+    52: [("Nudge", "The administrative distance (first bracket number) is the same for both — both are OSPF. So compare the second number, and lower wins."),
+         ("Method", "The two metrics are 30 and 10. Lower is preferred, so the installed route's metric is the smaller value."),
+         ("Exact command", "<code>[110/10]</code> beats <code>[110/30]</code> — the installed metric is 10. Format per the flag.")],
+    53: [("Nudge", "Each hop subtracts exactly one from the TTL. You know the start (64) and the arrival (57)."),
+         ("Method", "Hops = starting default − received TTL = 64 − 57."),
+         ("Exact command", "64 − 57 = 7. The flag is the hop count in the form <code>FLAG{NN_hops}</code>.")],
+})
+
 TAKEAWAYS.update({
     33: "Network is the floor of the range, broadcast is the ceiling. Everything between is yours to assign.",
     34: "Always subtract two. The network and broadcast addresses are real and can't be hosts.",
@@ -1209,6 +1447,18 @@ TAKEAWAYS.update({
     42: "LAN works but the internet doesn't, and DNS is fine? Look for the missing default route first.",
     43: "One IP, two MACs, intermittent drops. Address conflicts flap — reserve statics in DHCP.",
     44: "Stars right after your gateway mean something is dropping you silently. Test the port, not just ICMP.",
+})
+
+TAKEAWAYS.update({
+    45: "Switch = Layer 2 (MAC/frames), router = Layer 3 (IP/packets). Name the layer and you know which tool to reach for.",
+    46: "SYN → SYN-ACK → ACK, every time. No handshake, no TCP data — and a half-finished one is how scans and SYN floods work.",
+    47: "TCP reliable (6), UDP fast (17), ICMP is control-not-cargo (1) with no ports. The protocol decides what evidence even exists.",
+    48: "No address is really yours until the DHCP ACK. DORA = Discover, Offer, Request, Ack — and a rogue step can hijack your network.",
+    49: "The port names the protocol. 25 = SMTP server-to-server mail, and like FTP/Telnet/HTTP it's cleartext by default — assume it's readable.",
+    50: "The code letter says how a route was learned. S is hand-typed; O/R are learned. That tells you where — and whether — to make a change.",
+    51: "Routers pick the most specific route, not the first. Longest prefix wins, and /0 (the default) only wins when nothing else matches.",
+    52: "Equal routes? Lowest metric wins — but only after administrative distance (trust in the source) is compared first.",
+    53: "Routers decrement TTL by one per hop. Start default minus arrival TTL = hops — the same trick traceroute runs on purpose.",
 })
 
 
