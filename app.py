@@ -1160,6 +1160,16 @@ LEARNING_GAMES = [
         "file": "dockpunch.html",
         "run": "docker build -t dockpunch . && docker run -it dockpunch",
     },
+    {
+        "slug": "keymaster",
+        "title": "KEYMASTER ⌨",
+        "tagline": "Keyboard command trainer — bash, VS Code, Windows, Splunk, Falcon.",
+        "blurb": "A retro-terminal drill for the shortcuts and commands that make you "
+                 "fast: bash/readline line editing, VS Code, Windows, plus typing "
+                 "Splunk SPL and CrowdStrike Falcon RTR. Flashcard key-caps, scenario "
+                 "missions, ranks and XP — progress saved in your browser.",
+        "file": "keymaster.html",
+    },
 ]
 GAMES_BY_SLUG = {g["slug"]: g for g in LEARNING_GAMES}
 

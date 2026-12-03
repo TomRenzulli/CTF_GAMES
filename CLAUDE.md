@@ -220,6 +220,15 @@ system sans stack). Keep that when updating the file — don't reintroduce a rem
 font. The card also shows the `docker build … && docker run` one-liner for the full
 DOCKPUNCH container, which lives outside this repo.
 
+Second game is **KEYMASTER** (`games/keymaster.html`) — a retro-terminal keyboard-command
+trainer: bash/readline line editing, VS Code, Windows, plus typing Splunk SPL and
+CrowdStrike Falcon RTR, as flashcard key-caps, scenario missions and XP/ranks, with
+progress in `localStorage`. Fully self-contained (no network calls). Its source arrived
+with a Google Fonts `<link>` (IBM Plex Mono + VT323); it was **replaced with `@font-face`
+rules pointing at the self-hosted `/static/fonts/JetBrainsMono-*.woff2`** (the `--mono`
+var prefers JetBrains Mono), and the retro `--display` font (VT323) falls back to
+`Courier New`/monospace. Don't reintroduce a remote font.
+
 ### Theme CTFs tab (`/theme-ctfs`)
 A nav tab sitting **between Learning Games and Instructor**. `/theme-ctfs` renders
 `THEME_CTFS_PAGE` from the `THEME_CTFS` registry (dicts: `slug`, `title`, `tagline`,

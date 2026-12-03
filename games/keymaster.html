@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KEYMASTER</title>
+
+<!-- fonts: self-hosted JetBrains Mono via @font-face below; retro display falls back to Courier New (no third-party font requests) -->
+<style>
+@font-face{font-family:'JetBrains Mono';src:url('/static/fonts/JetBrainsMono-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('/static/fonts/JetBrainsMono-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{--bg:#0e0a05;--panel:#16100a;--panel2:#1f1710;--line:#3b2c16;--amber:#ffb000;--amber2:#c98a12;--text:#f1d8a6;--muted:#a1834f;--ok:#62e3b5;--bad:#ff7060;--cap:#271c0e;--capedge:#6a4d1f;--display:'VT323','Courier New',monospace;--mono:'JetBrains Mono','IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--text);font:14px/1.6 var(--mono);padding-block:18px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px)}
+.shell{max-width:940px;margin:0 auto;display:grid;gap:16px;min-width:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.top{display:grid;grid-template-columns:1fr auto;gap:12px 24px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:14px}
+h1{font:400 clamp(48px,10vw,78px)/.9 var(--display);margin:0;color:var(--amber);letter-spacing:.06em;text-shadow:0 0 14px rgba(255,176,0,.35)}
+.sub{margin:8px 0 0;color:var(--muted);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.hud-top{display:grid;gap:8px;justify-items:end;min-width:0}
+.who{display:flex;gap:12px;align-items:center}
+#name{width:9.5em;background:transparent;border:1px solid var(--line);color:var(--amber);font:inherit;padding:4px 8px;text-transform:uppercase}
+.rank{font:400 26px/1 var(--display);color:var(--amber)}
+.xp{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.bar{width:150px;height:8px;border:1px solid var(--capedge);background:#0a0703;flex:none}
+.bar i{display:block;height:100%;width:0;background:var(--amber)}
+.mini{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
+.mini b{color:var(--text);font-weight:500}
+.chip-st{padding:2px 8px;border:1px solid;font-size:11px;letter-spacing:.12em}
+.chip-st.on{color:var(--ok);border-color:var(--ok)}
+.chip-st.off{color:var(--amber);border-color:var(--amber2)}
+.link{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+.toast{min-height:18px;font-size:12px;color:var(--ok)}
+@media(max-width:700px){.top{grid-template-columns:1fr}.hud-top{justify-items:start}.mini{justify-content:flex-start}}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.deck{display:grid;gap:2px;text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;padding:10px 12px;cursor:pointer;min-width:0}
+.deck:hover{border-color:var(--amber2)}
+.deck.on{border-color:var(--amber);background:var(--panel2);box-shadow:inset 0 -3px 0 var(--amber)}
+.dn{font:400 25px/1 var(--display);color:var(--amber);overflow-wrap:anywhere}
+.dt{font-size:10px;letter-spacing:.16em;color:var(--muted)}
+.dc{font-size:12px}
+.tabs{display:flex;border:1px solid var(--line);overflow-x:auto}
+.tab{flex:1 0 auto;padding:10px 14px;background:var(--panel);color:var(--muted);border:0;border-right:1px solid var(--line);font:inherit;font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.tab:last-child{border-right:0}
+.tab[aria-selected=true]{background:var(--amber);color:#1a1000;font-weight:500}
+.stage{background:var(--panel);border:1px solid var(--line);padding:22px clamp(14px,4vw,28px);min-height:340px;min-width:0}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.prompt{font:400 clamp(26px,5vw,38px)/1.15 var(--display);margin:0 0 18px;color:var(--text);text-wrap:balance}
+.prompt.sm{font:400 14px/1.7 var(--mono)}
+.ctx{color:var(--muted);font-size:13px;margin:0 0 14px}
+.answer{margin:8px 0 16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.caps{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.plus{color:var(--muted)}
+.cap{display:inline-block;min-width:2.8em;padding:.5em .8em;text-align:center;background:var(--cap);border:1px solid var(--capedge);border-bottom-width:4px;border-radius:6px;font:500 15px/1 var(--mono);color:var(--amber)}
+.answer .cap{font-size:20px}
+.caps.lit .cap{background:var(--amber);color:#1a1000;border-bottom-width:1px;transform:translateY(3px)}
+.cmd,.term{font-family:var(--mono)}
+.term{display:flex;gap:10px;align-items:center;background:#0a0703;border:1px solid var(--line);padding:12px 14px;margin:0 0 12px;min-width:0}
+.term .ps{color:var(--amber)}
+.term input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:15px;caret-color:var(--amber)}
+.term:focus-within{border-color:var(--amber)}
+.cmd{font-size:17px;color:var(--amber);overflow-wrap:anywhere}
+.echo{font-size:17px;overflow-wrap:anywhere}
+.echo .ok{color:var(--ok)}.echo .bad{color:var(--bad);text-decoration:underline}.echo .cur{background:var(--amber);color:#1a1000}.echo .rest{color:var(--muted)}
+.capture{border:1px dashed var(--capedge);padding:18px;text-align:center;color:var(--muted);margin:0 0 12px;letter-spacing:.08em}
+.capture .pressed{margin-top:8px;color:var(--amber);min-height:1.6em;font-size:16px}
+.blink{animation:blink 1.1s steps(2) infinite;color:var(--amber)}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.blink{animation:none}}
+.selfcheck{border:1px solid var(--capedge);background:var(--panel2);padding:14px 16px;margin:0 0 12px;color:var(--muted);font-size:13px}
+.fb{min-height:48px;font-size:14px;margin:4px 0 8px;overflow-wrap:anywhere}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.fb .ctx{display:block;margin-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{background:transparent;color:var(--text);border:1px solid var(--capedge);font:inherit;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:9px 16px;cursor:pointer}
+.btn:hover{border-color:var(--amber);color:var(--amber)}
+.btn.pri{background:var(--amber);color:#1a1000;border-color:var(--amber);font-weight:500}
+.btn.pri:hover{background:#ffc43d;color:#1a1000}
+.btn:focus-visible,.deck:focus-visible,.tab:focus-visible,.chip:focus-visible,.opt:focus-visible,.link:focus-visible,#name:focus-visible,textarea:focus-visible,#imp-name:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.hud{display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.hud b{font:400 34px/1 var(--display);color:var(--amber);margin-left:6px;letter-spacing:0}
+.timebar{height:6px;background:#0a0703;border:1px solid var(--capedge);margin-bottom:18px}
+.timebar i{display:block;height:100%;width:100%;background:var(--amber)}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:13px}
+.stats b{color:var(--amber);font:400 28px/1 var(--display);margin-left:6px}
+.big{font:400 clamp(56px,14vw,96px)/1 var(--display);color:var(--amber);margin:6px 0}
+.opts{display:grid;gap:8px;margin:14px 0}
+.opt{display:flex;gap:12px;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text);font:inherit;padding:12px 14px;cursor:pointer;min-width:0}
+.opt:hover{border-color:var(--amber2)}
+.opt.right{border-color:var(--ok);color:var(--ok)}.opt.wrong{border-color:var(--bad);color:var(--bad)}
+.opt .l{color:var(--muted);flex:none}
+.mastery .eyebrow{margin-bottom:10px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.chip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;font-size:12px;padding:7px 10px;cursor:pointer;min-width:0}
+.chip:hover{border-color:var(--amber2)}
+.chip .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pips{display:inline-flex;gap:2px;flex:none}
+.pips i{width:6px;height:10px;border:1px solid var(--capedge);display:block}
+.pips i.on{background:var(--amber);border-color:var(--amber)}
+.navrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.lab{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+textarea,#imp-name{width:100%;background:#0a0703;border:1px solid var(--line);color:var(--text);font:inherit;padding:10px 12px}
+textarea{resize:vertical;min-height:170px}
+code{color:var(--amber);background:#0a0703;padding:1px 5px}
+.custom{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1px solid var(--line);padding:8px 12px;margin-top:8px}
+.foot{color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div>
+      <h1>KEYMASTER</h1>
+      <p class="sub">Keyboard command trainer &middot; Windows and Linux key names</p>
+    </div>
+    <div class="hud-top">
+      <div class="who">
+        <label class="sr" for="name">Callsign</label>
+        <input id="name" maxlength="14" value="OPERATOR" autocomplete="off" spellcheck="false">
+        <span id="rank" class="rank"></span>
+      </div>
+      <div class="xp"><div class="bar" id="xpbar" role="progressbar" aria-label="XP to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="xpfill"></i></div><span id="xptxt"></span></div>
+      <div class="mini">
+        <span>Streak <b id="st-streak">0</b></span>
+        <span>Accuracy <b id="st-acc">&mdash;</b></span>
+        <span id="armed" class="chip-st off">CLICK HERE TO ARM</span>
+        <button class="link" id="sound" data-act="sound">Sound on</button>
+      </div>
+      <div id="toast" class="toast" aria-live="polite"></div>
+    </div>
+  </header>
+
+  <section id="decks" class="decks" aria-label="Decks"></section>
+
+  <nav class="tabs" role="tablist" aria-label="Mode">
+    <button class="tab" role="tab" data-act="mode" data-m="learn">Learn</button>
+    <button class="tab" role="tab" data-act="mode" data-m="drill">Drill</button>
+    <button class="tab" role="tab" data-act="mode" data-m="blitz">Blitz</button>
+    <button class="tab" role="tab" data-act="mode" data-m="quiz">Quiz</button>
+    <button class="tab" role="tab" data-act="mode" data-m="mission">Mission</button>
+    <button class="tab" role="tab" data-act="mode" data-m="import">Import</button>
+  </nav>
+
+  <section id="stage" class="stage"></section>
+  <section id="mastery" class="mastery"></section>
+
+  <footer class="foot">
+    Progress, ranks and custom decks save in this browser only. Keys are captured while the page has focus; click the stage first. Some combos (Win keys, Alt+Tab, Ctrl+W) never reach a web page, so those cards use a self-check.
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+//#PURE-START
+const KEYNAMES={ctrl:'Ctrl',alt:'Alt',shift:'Shift',win:'Win',meta:'Win',cmd:'Cmd',tab:'Tab',enter:'Enter',esc:'Esc',space:'Space',up:'\u2191',down:'\u2193',left:'\u2190',right:'\u2192',backspace:'Bksp',delete:'Del',home:'Home',end:'End',pageup:'PgUp',pagedown:'PgDn'};
+function keyLabel(t){ if(KEYNAMES[t]) return KEYNAMES[t]; if(/^f\d{1,2}$/.test(t)) return t.toUpperCase(); return t.length===1?t.toUpperCase():t; }
+const MODS=['ctrl','control','alt','option','shift','win','meta','cmd','super'];
+const NAMED=['tab','enter','esc','space','up','down','left','right','backspace','delete','home','end','pageup','pagedown'];
+function parseKeys(s){
+  const m={ctrl:false,alt:false,shift:false,meta:false,key:''};
+  String(s).toLowerCase().split('+').map(function(x){return x.trim();}).filter(Boolean).forEach(function(p){
+    if(p==='ctrl'||p==='control') m.ctrl=true;
+    else if(p==='alt'||p==='option') m.alt=true;
+    else if(p==='shift') m.shift=true;
+    else if(p==='win'||p==='meta'||p==='cmd'||p==='super') m.meta=true;
+    else m.key=p;
+  });
+  return m;
+}
+const CODEMAP={Backquote:'`',Backslash:'\\',Slash:'/',Period:'.',Comma:',',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Enter:'enter',Tab:'tab',Escape:'esc',Space:'space',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Backspace:'backspace',Delete:'delete',Home:'home',End:'end',PageUp:'pageup',PageDown:'pagedown'};
+function mainKeyFromEvent(e){
+  const c=e.code||'';
+  if(/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase();
+  if(/^Digit\d$/.test(c)) return c.slice(5);
+  if(/^F\d{1,2}$/.test(c)) return c.toLowerCase();
+  if(CODEMAP[c]) return CODEMAP[c];
+  return String(e.key||'').toLowerCase();
+}
+function isModifierEvent(e){ return ['Control','Shift','Alt','Meta','AltGraph','OS'].indexOf(e.key)>=0; }
+function comboFromEvent(e){ return {ctrl:!!e.ctrlKey,alt:!!e.altKey,shift:!!e.shiftKey,meta:!!e.metaKey,key:mainKeyFromEvent(e)}; }
+function comboEq(a,b){ return a.ctrl===b.ctrl&&a.alt===b.alt&&a.shift===b.shift&&a.meta===b.meta&&a.key===b.key; }
+function describeCombo(c){ const p=[]; if(c.ctrl)p.push('Ctrl'); if(c.alt)p.push('Alt'); if(c.shift)p.push('Shift'); if(c.meta)p.push('Win'); p.push(keyLabel(c.key)); return p.join(' + '); }
+function normText(s){ return String(s).trim().toLowerCase().replace(/\s+/g,' ').replace(/\s*([|=,()\[\]<>])\s*/g,'$1'); }
+function textMatches(input,card){ const n=normText(input); return [card.t].concat(card.alts||[]).some(function(a){return normText(a)===n;}); }
+function nextBox(box,ok){ return ok?Math.min(5,box+1):1; }
+function pickWeighted(cards,mastery,lastId,rnd){
+  let tot=0;
+  const ws=cards.map(function(c){
+    if(c.id===lastId&&cards.length>1) return 0;
+    const b=(mastery[c.id]&&mastery[c.id].box)||1;
+    const w=[0,16,8,4,2,1][b]; tot+=w; return w;
+  });
+  let r=rnd()*tot;
+  for(let i=0;i<cards.length;i++){ r-=ws[i]; if(r<=0&&ws[i]>0) return cards[i]; }
+  return cards[cards.length-1];
+}
+const RANKS=[[0,'Script Kiddie'],[100,'Packet Pusher'],[300,'Shell Jockey'],[700,'Root Candidate'],[1500,'Daemon'],[3000,'Keymaster']];
+function rankFor(xp){
+  let i=0; for(let j=0;j<RANKS.length;j++) if(xp>=RANKS[j][0]) i=j;
+  const nx=RANKS[i+1];
+  return {name:RANKS[i][1],idx:i,floor:RANKS[i][0],next:nx?nx[0]:null,nextName:nx?nx[1]:null};
+}
+function looksLikeKeys(s){
+  const p=String(s).toLowerCase().split('+').map(function(x){return x.trim();});
+  if(p.some(function(x){return !x;})) return false;
+  const last=p[p.length-1];
+  const lastOk=last.length===1||NAMED.indexOf(last)>=0||/^f\d{1,2}$/.test(last);
+  if(!lastOk) return false;
+  if(p.length===1) return NAMED.indexOf(last)>=0||/^f\d{1,2}$/.test(last);
+  return p.slice(0,-1).every(function(x){return MODS.indexOf(x)>=0;});
+}
+function parseDeckText(raw){
+  const t=String(raw).trim();
+  if(!t) return {error:'Paste a JSON deck or lines like: ctrl+shift+t => Reopen closed tab'};
+  const cards=[];
+  if(t[0]==='{'||t[0]==='['){
+    let j;
+    try{ j=JSON.parse(t); }catch(e){ return {error:'That JSON did not parse: '+e.message}; }
+    const arr=Array.isArray(j)?j:j.cards;
+    const name=(!Array.isArray(j)&&j.name)?String(j.name).slice(0,40):'';
+    (arr||[]).forEach(function(c){
+      if(!c) return;
+      const k=c.keys||c.k, tx=c.text||c.t||c.cmd, d=c.desc||c.d, x=c.ctx||c.x||'';
+      if(!d||(!k&&!tx)) return;
+      cards.push({k:k?String(k).toLowerCase():null,t:k?null:String(tx),d:String(d),x:String(x)});
+    });
+    if(!cards.length) return {error:'No valid cards found. Each card needs keys or text, plus desc.'};
+    return {name:name,cards:cards};
+  }
+  const lines=t.split(/\r?\n/);
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i].trim();
+    if(!l||l[0]==='#') continue;
+    const parts=l.split('=>').map(function(x){return x.trim();});
+    if(parts.length<2||!parts[0]||!parts[1]) return {error:'This line needs "answer => description": '+l.slice(0,60)};
+    let a=parts[0], force=false;
+    if(a.indexOf('$ ')===0){ a=a.slice(2).trim(); force=true; }
+    const isK=!force&&looksLikeKeys(a);
+    cards.push({k:isK?a.toLowerCase():null,t:isK?null:a,d:parts[1],x:parts[2]||''});
+  }
+  if(!cards.length) return {error:'No cards found.'};
+  return {name:'',cards:cards};
+}
+function gradeFor(errors,secs,steps,timed){
+  const par=steps*8;
+  if(errors===0&&(!timed||secs<=par)) return 'S';
+  if(errors<=1&&(!timed||secs<=par*1.6)) return 'A';
+  if(errors<=3) return 'B';
+  return 'C';
+}
+//#PURE-END
+
+var BUILTIN=[
+{id:'cli',name:'Terminal',tag:'BASH \u00b7 READLINE',cards:[
+ {k:'ctrl+c',d:'Interrupt the running foreground process',x:'Sends SIGINT. The first key to reach for when something hangs.'},
+ {k:'ctrl+z',d:'Suspend the foreground job and send it to the background',x:'Resume with fg, or run it detached with bg. List jobs with jobs.'},
+ {k:'ctrl+d',d:'Send end-of-file: exit the shell or REPL',x:'Closes an SSH session at an empty prompt. Also exits Python and most REPLs.'},
+ {k:'ctrl+l',d:'Clear the screen',x:'Same as typing clear, but your half-typed command stays.'},
+ {k:'ctrl+r',d:'Reverse-search your command history',x:'Type part of an old command. Press Ctrl+R again for older matches, Enter to run.'},
+ {k:'ctrl+a',d:'Jump to the start of the line',x:'Pair it with Ctrl+E to move around long commands.'},
+ {k:'ctrl+e',d:'Jump to the end of the line',x:'Works in bash, zsh and anything built on readline.'},
+ {k:'ctrl+u',d:'Cut from the cursor back to the start of the line',x:'The text goes to the kill ring. Ctrl+Y pastes it back.'},
+ {k:'ctrl+k',d:'Cut from the cursor to the end of the line',x:'Handy for dropping the tail of a long pasted command.'},
+ {k:'ctrl+y',d:'Paste the text you last cut (yank)',x:'Brings back whatever Ctrl+U, Ctrl+K or Ctrl+W removed.'},
+ {k:'ctrl+w',cap:false,d:'Delete the word before the cursor',x:'Browsers close the tab on this key, so it is a self-check card here.'},
+ {k:'alt+b',d:'Move back one word',x:'Alt+F moves forward. On macOS terminals, Option may need to be set as Meta.'},
+ {k:'alt+f',d:'Move forward one word',x:'Combine with Alt+B for fast mid-command edits.'},
+ {k:'tab',d:'Autocomplete a command, path or filename',x:'Press it twice to list every possible completion.'}
+],mission:{title:'Operation Dead Shell',brief:'Production box, late shift, one bad script. Fix it using the keyboard only.',steps:[
+ {s:'A runaway script is pegging the CPU in your foreground terminal. Stop it.',c:'ctrl+c'},
+ {s:'You typed a 90-character command and the first flag is wrong. Jump to the start.',c:'ctrl+a'},
+ {s:'You need the long rsync command you ran last week. Search your history.',c:'ctrl+r'},
+ {s:'The screen is a wall of noise. Wipe it without losing your prompt.',c:'ctrl+l'},
+ {s:'Work is done. Close the SSH session cleanly at the empty prompt.',c:'ctrl+d'}]}},
+
+{id:'vscode',name:'VS Code',tag:'EDITOR \u00b7 WIN/LINUX',cards:[
+ {k:'ctrl+p',d:'Quick open: jump to any file by name',x:'Type part of a name. Add :42 to land on a line.'},
+ {k:'ctrl+shift+p',d:'Open the command palette',x:'Runs any command without memorizing its shortcut.'},
+ {k:'ctrl+`',d:'Toggle the integrated terminal',x:'Ctrl+Shift+` opens a new terminal.'},
+ {k:'ctrl+d',d:'Select the next occurrence of the current word',x:'Keep pressing to add cursors. Great for renaming locally.'},
+ {k:'alt+up',d:'Move the current line up',x:'Works on a selection too. No cut and paste needed.'},
+ {k:'alt+down',d:'Move the current line down',x:'Shift+Alt+Down duplicates the line instead.'},
+ {k:'ctrl+shift+k',d:'Delete the whole line',x:'Faster than Home, Shift+End, Delete.'},
+ {k:'ctrl+/',d:'Toggle a line comment',x:'Language aware. Works across a selection.'},
+ {k:'ctrl+b',d:'Show or hide the sidebar',x:'Reclaim screen space while you write.'},
+ {k:'ctrl+g',d:'Go to a line number',x:'Type the number and press Enter.'},
+ {k:'f12',d:'Go to definition',x:'Alt+F12 peeks the definition inline instead.'},
+ {k:'f2',d:'Rename the symbol under the cursor everywhere',x:'Updates every reference the language server can see.'},
+ {k:'ctrl+shift+f',d:'Search across all files in the workspace',x:'Turn on regex mode to hunt patterns through logs or a repo.'},
+ {k:'ctrl+shift+o',d:'Go to a symbol in the current file',x:'Add : to group symbols by kind.'}
+],mission:{title:'Operation Refactor',brief:'A function name is wrong in forty places. Clean it up without touching the mouse.',steps:[
+ {s:'Open utils/parser.py without browsing the file tree.',c:'ctrl+p'},
+ {s:'Find every use of parse_event across the whole workspace.',c:'ctrl+shift+f'},
+ {s:'Jump from a call to the definition of parse_event.',c:'f12'},
+ {s:'Rename parse_event everywhere in one move.',c:'f2'},
+ {s:'Comment out the debug print on the current line.',c:'ctrl+/'}]}},
+
+{id:'system',name:'Windows',tag:'OS \u00b7 SELF-CHECK',cards:[
+ {k:'alt+tab',cap:false,d:'Switch to the previous window',x:'Hold Alt and keep tapping Tab to cycle. Release to choose.'},
+ {k:'win+d',cap:false,d:'Show or hide the desktop',x:'Press again to bring every window back.'},
+ {k:'win+l',cap:false,d:'Lock the workstation immediately',x:'A reflex worth building every time you step away.'},
+ {k:'win+v',cap:false,d:'Open clipboard history',x:'Needs to be turned on once in Settings.'},
+ {k:'win+shift+s',cap:false,d:'Snip a screen region to the clipboard',x:'Replaces the old Snipping Tool workflow.'},
+ {k:'ctrl+shift+esc',cap:false,d:'Open Task Manager directly',x:'Skips the Ctrl+Alt+Del screen.'},
+ {k:'win+e',cap:false,d:'Open File Explorer',x:'Fastest way to browse files from any app.'},
+ {k:'win+r',cap:false,d:'Open the Run dialog',x:'Type cmd, powershell, services.msc, mstsc and similar.'}
+],mission:{title:'Operation Lockdown',brief:'An incident call is starting and your screen is not ready. Work fast. These steps are self-checked on your own keyboard.',steps:[
+ {s:'You are stepping away from your desk. Lock the machine.',c:'win+l'},
+ {s:'A process is hung. Open Task Manager in one move.',c:'ctrl+shift+esc'},
+ {s:'Capture an error dialog to paste into the ticket.',c:'win+shift+s'},
+ {s:'Launch services.msc from a dialog.',c:'win+r'},
+ {s:'Swap back to the window you were just in.',c:'alt+tab'}]}},
+
+{id:'spl',name:'Splunk SPL',tag:'SIEM \u00b7 TYPE IT',cards:[
+ {t:'| stats count by host',d:'Count events per host',x:'stats is the workhorse. Swap count for dc(), sum(), avg().'},
+ {t:'| table _time host user',d:'Show only the fields _time, host and user as a table',x:'Cleaner output than raw events when triaging.'},
+ {t:'| dedup host',d:'Keep only the first event for each host',x:'Add a number after dedup to keep more per value.'},
+ {t:'| sort - count',alts:['| sort -count'],d:'Sort results by count, highest first',x:'A minus sign means descending.'},
+ {t:'earliest=-24h latest=now',d:'Limit the search to the last 24 hours',x:'Time modifiers belong in the base search for speed.'},
+ {t:'| top limit=10 src_ip',d:'Show the ten most common values of src_ip',x:'top also gives count and percent for free.'},
+ {t:'| where count>100',alts:['| where count > 100'],d:'Keep only rows where count is greater than 100',x:'where takes eval expressions. search takes plain terms.'},
+ {t:'| timechart span=1h count',d:'Count events in one-hour buckets over time',x:'Add by host to split into one series per host.'},
+ {t:'| head 20',d:'Return only the first 20 results',x:'Useful while building a search to keep it fast.'},
+ {t:'| stats dc(user) as unique_users',d:'Count distinct users and name the result unique_users',x:'dc() is distinct count. as renames the output field.'}
+],mission:{title:'Operation Needle',brief:'Somebody is hammering the VPN. Build the search that finds them.',steps:[
+ {s:'Count events per host to see who is noisy.',c:'| stats count by host'},
+ {s:'Narrow the search to the last 24 hours.',c:'earliest=-24h latest=now'},
+ {s:'Find the ten busiest source IPs.',c:'| top limit=10 src_ip'},
+ {s:'Chart event volume in one-hour buckets.',c:'| timechart span=1h count'},
+ {s:'Keep only rows where count is above 100.',c:'| where count>100'}]}},
+
+{id:'falcon',name:'CrowdStrike Falcon',tag:'RTR \u00b7 EVENT SEARCH',cards:[
+ {t:'ps',d:'RTR: list running processes on the host',x:'Read-only analyst command. Your first look at a live host.'},
+ {t:'netstat',d:'RTR: show network connections on the host',x:'Read-only. Check for odd outbound sessions.'},
+ {t:'ipconfig',d:'RTR: show the network adapter configuration (Windows host)',x:'Read-only. Confirms addressing and DNS on the endpoint.'},
+ {t:'ls C:\\Users',d:'RTR: list the contents of C:\\Users',x:'Read-only. Chain with cd to walk the file system.'},
+ {t:'cd C:\\Windows\\Temp',d:'RTR: change directory to C:\\Windows\\Temp',x:'Temp folders are a common drop location.'},
+ {t:'filehash C:\\Windows\\Temp\\payload.exe',d:'RTR: hash the file C:\\Windows\\Temp\\payload.exe',x:'Read-only. Hash it before you pull it, then check threat intel.'},
+ {t:'reg query HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',d:'RTR: read the machine-wide Run key for persistence',x:'Read-only. Autostart entries live here.'},
+ {t:'eventlog list',d:'RTR: list the event logs available on the host',x:'Read-only. Follow with eventlog view to read one.'},
+ {t:'history',d:'RTR: show the commands run in this session',x:'Good for the case notes at the end of the response.'},
+ {t:'get C:\\Windows\\Temp\\payload.exe',d:'RTR: pull C:\\Windows\\Temp\\payload.exe back to the cloud',x:'Needs Active Responder. Retrieved files land in the session for download.'},
+ {t:'kill 4242',d:'RTR: terminate the process with PID 4242',x:'Needs Active Responder. Confirm the PID with ps first.'},
+ {t:'#event_simpleName=ProcessRollup2',d:'Event search: find process execution events',x:'LogScale syntax. ProcessRollup2 is the core process-start event.'},
+ {t:'#event_simpleName=NetworkConnectIP4',d:'Event search: find IPv4 network connection events',x:'Pivot from a process to where it talked.'},
+ {t:'ImageFileName=/powershell\\.exe/i',d:'Event search: filter ImageFileName to powershell.exe, any case, as a regex',x:'Regex filters sit between slashes. The i flag ignores case.'},
+ {t:'| table([ComputerName, CommandLine])',alts:['| table([ComputerName,CommandLine])'],d:'Event search: show ComputerName and CommandLine as a table',x:'Table of just the fields you need to read.'},
+ {t:'| groupBy(ComputerName)',d:'Event search: group results by ComputerName with a count',x:'Fast way to see which hosts are loudest.'}
+],mission:{title:'Operation Quarantine',brief:'A host lit up on a detection. You have a live RTR session. Work the box.',steps:[
+ {s:'See what is running on the host right now.',c:'ps'},
+ {s:'Check the host for suspicious outbound connections.',c:'netstat'},
+ {s:'Read the machine-wide Run key for persistence.',c:'reg query HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'},
+ {s:'You spotted payload.exe in Temp. Hash it before pulling anything.',c:'filehash C:\\Windows\\Temp\\payload.exe'},
+ {s:'The malicious process is PID 4242. End it.',c:'kill 4242'}]}}
+];
+
+var KEY='keymaster.v3';
+function defaultStore(){ return {name:'OPERATOR',xp:0,mastery:{},best:{},custom:[],sound:true}; }
+function loadStore(){
+  try{ var raw=localStorage.getItem(KEY); if(raw){ var o=JSON.parse(raw); var d=defaultStore(); for(var k in o) d[k]=o[k]; return d; } }catch(e){}
+  return defaultStore();
+}
+var store=loadStore();
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(store)); }catch(e){} }
+
+function finalizeDeck(d){
+  var seen={};
+  d.cards.forEach(function(c,i){
+    var base=d.id+':'+String(c.k||c.t).toLowerCase();
+    if(seen[base]) base+='#'+i;
+    seen[base]=1; c.id=base;
+  });
+  return d;
+}
+BUILTIN.forEach(finalizeDeck);
+function decks(){ return BUILTIN.concat(store.custom||[]); }
+
+var S={deck:'cli',mode:'learn',idx:0,keyFn:null,timers:[],lastId:null,hideMastery:false,session:{tries:0,correct:0,streak:0},drill:null};
+function curDeck(){ var all=decks(); return all.filter(function(d){return d.id===S.deck;})[0]||all[0]; }
+
+var $=function(s,r){ return (r||document).querySelector(s); };
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function clearTimers(){ S.timers.forEach(function(t){ clearTimeout(t); clearInterval(t); }); S.timers=[]; S.keyFn=null; }
+function later(fn,ms){ var t=setTimeout(fn,ms); S.timers.push(t); return t; }
+function setStage(h){ $('#stage').innerHTML=h; }
+function fb(msg,kind){ var el=$('#fb'); if(!el) return; el.className='fb '+(kind||''); el.innerHTML=msg; }
+
+var ac=null;
+function beep(kind){
+  if(!store.sound) return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    var o=ac.createOscillator(), g=ac.createGain();
+    o.type='square'; o.frequency.value=kind==='ok'?880:(kind==='bad'?160:1175);
+    g.gain.value=0.035; o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime+(kind==='bad'?0.18:0.07));
+  }catch(e){}
+}
+
+function boxOf(id){ return (store.mastery[id]&&store.mastery[id].box)||0; }
+function mrec(id){ return store.mastery[id]||(store.mastery[id]={box:1,seen:0,miss:0}); }
+function record(card,ok){ var m=mrec(card.id); m.seen++; if(!ok) m.miss++; m.box=nextBox(m.box,ok); save(); renderDecks(); }
+function masteredCount(d){ return d.cards.filter(function(c){ return boxOf(c.id)>=4; }).length; }
+
+function toast(msg){ var t=$('#toast'); t.textContent=msg; later(function(){ t.textContent=''; },3500); }
+function addXp(n){
+  var before=rankFor(store.xp).idx; store.xp+=n; var after=rankFor(store.xp);
+  save(); renderTop();
+  if(after.idx>before){ toast('RANK UP: '+after.name); beep('up'); }
+  return n;
+}
+function renderTop(){
+  var r=rankFor(store.xp);
+  $('#rank').textContent=r.name;
+  var pct=r.next?Math.round((store.xp-r.floor)/(r.next-r.floor)*100):100;
+  $('#xpfill').style.width=pct+'%';
+  $('#xpbar').setAttribute('aria-valuenow',String(pct));
+  $('#xptxt').textContent=r.next?(store.xp+' / '+r.next+' XP to '+r.nextName):(store.xp+' XP \u00b7 top rank');
+  $('#st-streak').textContent=String(S.session.streak);
+  $('#st-acc').textContent=S.session.tries?Math.round(S.session.correct/S.session.tries*100)+'%':'\u2014';
+  $('#sound').textContent=store.sound?'Sound on':'Sound off';
+  var nm=$('#name'); if(nm&&document.activeElement!==nm) nm.value=store.name;
+}
+function setArmed(){
+  var on=true; try{ on=typeof document.hasFocus==='function'?document.hasFocus():true; }catch(e){}
+  var el=$('#armed'); el.textContent=on?'KEYBOARD ARMED':'CLICK HERE TO ARM'; el.className='chip-st '+(on?'on':'off');
+}
+
+function caps(k,lit){
+  return '<span class="caps'+(lit?' lit':'')+'">'+String(k).split('+').map(function(t){ return '<kbd class="cap">'+esc(keyLabel(t.trim()))+'</kbd>'; }).join('<span class="plus">+</span>')+'</span>';
+}
+function ansHtml(c){ return c.k?caps(c.k):'<code class="cmd">'+esc(c.t)+'</code>'; }
+function pips(b){ var s=''; for(var i=1;i<=5;i++) s+='<i class="'+(i<=b?'on':'')+'"></i>'; return '<span class="pips" aria-label="level '+b+' of 5">'+s+'</span>'; }
+
+function renderDecks(){
+  $('#decks').innerHTML=decks().map(function(d){
+    return '<button class="deck'+(d.id===S.deck?' on':'')+'" data-act="deck" data-id="'+esc(d.id)+'"><span class="dn">'+esc(d.name)+'</span><span class="dt">'+esc(d.tag||'CUSTOM')+'</span><span class="dc">'+masteredCount(d)+'/'+d.cards.length+' mastered</span></button>';
+  }).join('');
+}
+function renderTabs(){
+  var tabs=document.querySelectorAll('.tab');
+  for(var i=0;i<tabs.length;i++) tabs[i].setAttribute('aria-selected',tabs[i].getAttribute('data-m')===S.mode?'true':'false');
+}
+function renderMastery(){
+  var el=$('#mastery');
+  if(S.hideMastery){ el.innerHTML=''; return; }
+  var d=curDeck();
+  el.innerHTML='<div class="eyebrow">'+esc(d.name)+' &middot; '+masteredCount(d)+' of '+d.cards.length+' mastered &middot; click a card to study it</div><div class="chips">'+d.cards.map(function(c,i){
+    var lab=c.k?c.k.split('+').map(function(t){return keyLabel(t.trim());}).join('+'):c.t;
+    return '<button class="chip" data-act="card" data-i="'+i+'" title="'+esc(c.d)+'"><span class="lbl">'+esc(lab)+'</span>'+pips(boxOf(c.id))+'</button>';
+  }).join('')+'</div>';
+}
+
+function inputHtml(card){
+  if(card.cap===false) return '<div class="selfcheck">Your browser can\u2019t see this combo. Do it on your own keyboard, then confirm below.</div>';
+  if(card.k) return '<div class="capture"><span class="blink">\u25ae</span> press the combo<div class="pressed" id="pressed"></div></div>';
+  return '<label class="term"><span class="ps">$</span><input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the command"></label>';
+}
+function actionsHtml(card,withHint,withSkip){
+  var h='';
+  if(card.cap===false){ h+='<button class="btn pri" data-act="self">Did it</button><button class="btn" data-act="miss">Missed it</button>'; }
+  else if(card.k){ h+='<button class="btn" data-act="self">I did it on my keyboard</button>'; }
+  if(withHint) h+='<button class="btn" data-act="hint">Hint</button>';
+  if(withSkip) h+='<button class="btn" data-act="skip">Skip</button>';
+  return '<div class="row">'+h+'</div>';
+}
+function bindInput(card,submit){
+  S.keyFn=null;
+  if(card.cap===false) return;
+  if(card.k){
+    var target=parseKeys(card.k);
+    S.keyFn=function(e){
+      if(isModifierEvent(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      var cb=comboFromEvent(e), pe=$('#pressed');
+      if(pe) pe.textContent=describeCombo(cb);
+      submit(comboEq(cb,target),describeCombo(cb));
+    };
+  } else {
+    var inp=$('#ans'); if(!inp) return;
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ e.preventDefault(); var v=inp.value; if(!v.trim()) return; submit(textMatches(v,card),v); }
+    });
+    setTimeout(function(){ inp.focus(); },0);
+  }
+}
+function findCard(d,key){ return d.cards.filter(function(c){ return (c.k||c.t)===key; })[0]; }
+
+/* ---------- LEARN ---------- */
+function echoHtml(target,typed){
+  var out='';
+  for(var i=0;i<target.length;i++){
+    var ch=esc(target[i]===' '?'\u00a0':target[i]);
+    if(i<typed.length) out+='<span class="'+(typed[i]===target[i]?'ok':'bad')+'">'+ch+'</span>';
+    else if(i===typed.length) out+='<span class="cur">'+ch+'</span>';
+    else out+='<span class="rest">'+ch+'</span>';
+  }
+  if(typed.length>=target.length) out+='<span class="cur">\u00a0</span>';
+  return out;
+}
+function renderLearn(){
+  var d=curDeck(); if(S.idx>=d.cards.length) S.idx=0;
+  var c=d.cards[S.idx];
+  var practice='';
+  if(c.k && c.cap!==false) practice='<div class="capture"><span class="blink">\u25ae</span> try it now, no penalty<div class="pressed" id="pressed"></div></div>';
+  else if(c.k) practice='<div class="selfcheck">Try this one on your own keyboard. Your browser can\u2019t see it.</div>';
+  else practice='<div class="term"><span class="ps">$</span><span class="echo" id="echo"></span></div><label class="term"><span class="ps">&gt;</span><input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type along" placeholder="type it along"></label>';
+  setStage('<div class="eyebrow"><span>Card '+(S.idx+1)+' of '+d.cards.length+'</span>'+pips(boxOf(c.id))+'</div>'+
+    (c.k?'<div class="answer">'+caps(c.k)+'</div>':'')+
+    '<p class="prompt">'+esc(c.d)+'</p><p class="ctx">'+esc(c.x||'')+'</p>'+practice+
+    '<div id="fb" class="fb" aria-live="polite"></div>'+
+    '<div class="navrow"><button class="btn" data-act="prev">Prev</button><button class="btn" data-act="next">Next</button><button class="btn pri" data-act="to-drill">Drill this deck</button></div>');
+  if(c.k && c.cap!==false){
+    var target=parseKeys(c.k);
+    S.keyFn=function(e){
+      if(isModifierEvent(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      var cb=comboFromEvent(e), pe=$('#pressed'); if(pe) pe.textContent=describeCombo(cb);
+      var ok=comboEq(cb,target), cp=$('.answer .caps');
+      if(cp) cp.className='caps'+(ok?' lit':'');
+      fb(ok?'Locked in.':'Not that one. You pressed '+esc(describeCombo(cb))+'.',ok?'ok':'bad');
+      beep(ok?'ok':'bad');
+    };
+  } else if(!c.k){
+    var inp=$('#ans'), echo=$('#echo');
+    echo.innerHTML=echoHtml(c.t,'');
+    inp.addEventListener('input',function(){ echo.innerHTML=echoHtml(c.t,inp.value); });
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ e.preventDefault(); var ok=textMatches(inp.value,c); fb(ok?'Clean.':'Close. Compare it to the line above.',ok?'ok':'bad'); beep(ok?'ok':'bad'); if(ok){ inp.value=''; echo.innerHTML=echoHtml(c.t,''); } }
+    });
+  }
+  renderMastery();
+}
+
+/* ---------- DRILL ---------- */
+function renderDrill(){
+  clearTimers();
+  var d=curDeck();
+  var card=pickWeighted(d.cards,store.mastery,S.lastId,Math.random);
+  S.drill={card:card,retry:false,recorded:false,done:false,t0:performance.now()};
+  setStage('<div class="eyebrow">Do this</div><p class="prompt">'+esc(card.d)+'</p>'+inputHtml(card)+'<div id="fb" class="fb" aria-live="polite"></div>'+actionsHtml(card,true,true));
+  bindInput(card,drillSubmit);
+  renderMastery();
+}
+function drillNext(){ if(S.drill) S.lastId=S.drill.card.id; renderDrill(); }
+function drillFail(){
+  var D=S.drill, c=D.card;
+  if(!D.recorded){ record(c,false); S.session.tries++; S.session.streak=0; D.recorded=true; renderTop(); }
+  D.retry=true;
+  fb('Answer: '+ansHtml(c)+'<span class="ctx">'+esc(c.x||'')+'</span>Do it once more to lock it in.','bad');
+  var inp=$('#ans'); if(inp){ inp.value=''; inp.focus(); }
+}
+function drillSubmit(ok){
+  var D=S.drill; if(!D||D.done) return;
+  var c=D.card;
+  if(D.retry){
+    if(ok){ D.done=true; beep('ok'); fb('Locked in.','ok'); later(drillNext,550); }
+    else { beep('bad'); var inp=$('#ans'); if(inp){ inp.value=''; } fb('Not yet. Answer: '+ansHtml(c),'bad'); }
+    return;
+  }
+  if(ok){
+    D.done=true; record(c,true);
+    S.session.tries++; S.session.correct++; S.session.streak++;
+    var ms=performance.now()-D.t0;
+    var xp=10+(ms<3000?5:0)+Math.min(S.session.streak,10);
+    addXp(xp); beep('ok');
+    fb('Correct &middot; +'+xp+' XP<span class="ctx">'+esc(c.x||'')+'</span>','ok');
+    later(drillNext,c.x?1700:900);
+  } else { beep('bad'); drillFail(); }
+}
+function drillSelf(){
+  var D=S.drill; if(!D||D.done) return;
+  var c=D.card;
+  if(D.retry){ D.done=true; beep('ok'); fb('Locked in.','ok'); later(drillNext,550); return; }
+  D.done=true; record(c,true); S.session.tries++; S.session.correct++; S.session.streak++;
+  addXp(5); beep('ok');
+  fb('Self-checked &middot; +5 XP<span class="ctx">'+esc(c.x||'')+'</span>','ok');
+  later(drillNext,c.x?1500:800);
+}
+
+/* ---------- BLITZ ---------- */
+var B=null;
+function blitzPool(){ return curDeck().cards.filter(function(c){ return c.cap!==false; }); }
+function renderBlitz(){
+  clearTimers(); B=null;
+  var d=curDeck(), pool=blitzPool(), skipped=d.cards.length-pool.length;
+  var best=store.best[d.id+':blitz']||0;
+  if(pool.length<3){
+    setStage('<div class="eyebrow">Blitz</div><p class="prompt">This deck is self-check only.</p><p class="ctx">The browser can\u2019t see enough of these combos to time them. Try Drill, Quiz or Mission here, or pick another deck for Blitz.</p>');
+    S.hideMastery=false; renderMastery(); return;
+  }
+  setStage('<div class="eyebrow">Blitz &middot; 60 seconds</div><p class="prompt">Cards come at you at random. Beat the clock.</p>'+
+    '<p class="ctx">Each right answer scores 100, plus a streak bonus and a speed bonus. A miss resets your streak and burns one second.'+(skipped?' '+skipped+' self-check cards are skipped.':'')+'</p>'+
+    '<div class="stats"><div>Best<b>'+best+'</b></div><div>Pool<b>'+pool.length+'</b></div></div>'+
+    '<div class="row"><button class="btn pri" data-act="blitz-start">Start</button></div>');
+  S.hideMastery=false; renderMastery();
+}
+function blitzStart(){
+  clearTimers();
+  var now=performance.now();
+  B={end:now+60000,score:0,streak:0,ok:0,miss:0,card:null,last:null,locked:false,t0:now};
+  S.hideMastery=true; renderMastery();
+  setStage('<div class="hud"><div>Time<b id="bz-t">60</b></div><div>Score<b id="bz-s">0</b></div><div>Streak<b id="bz-k">0</b></div></div>'+
+    '<div class="timebar"><i id="bz-bar"></i></div><p class="prompt" id="bz-p"></p><div id="bz-in"></div><div id="fb" class="fb" aria-live="polite"></div>');
+  blitzNext();
+  var iv=setInterval(function(){
+    var left=Math.max(0,B.end-performance.now());
+    $('#bz-t').textContent=String(Math.ceil(left/1000));
+    $('#bz-bar').style.width=(left/600)+'%';
+    if(left<=0) blitzEnd();
+  },100);
+  S.timers.push(iv);
+}
+function blitzNext(){
+  var pool=blitzPool(), c;
+  do{ c=pool[Math.floor(Math.random()*pool.length)]; }while(c.id===B.last&&pool.length>1);
+  B.card=c; B.last=c.id; B.t0=performance.now(); B.locked=false;
+  $('#bz-p').textContent=c.d;
+  $('#bz-in').innerHTML=inputHtml(c);
+  fb('','');
+  bindInput(c,blitzSubmit);
+}
+function blitzSubmit(ok){
+  if(!B||B.locked) return;
+  var c=B.card;
+  if(ok){
+    B.streak++; B.ok++;
+    var ms=performance.now()-B.t0;
+    var pts=100+Math.min(B.streak,10)*10+(ms<2000?50:0);
+    B.score+=pts; record(c,true); beep('ok');
+    $('#bz-s').textContent=String(B.score); $('#bz-k').textContent=String(B.streak);
+    blitzNext();
+    fb('+'+pts,'ok');
+  } else {
+    B.streak=0; B.miss++; B.locked=true; B.end-=1000; record(c,false); beep('bad');
+    $('#bz-k').textContent='0';
+    fb('Answer: '+ansHtml(c),'bad');
+    later(function(){ if(B) blitzNext(); },900);
+  }
+}
+function blitzEnd(){
+  if(!B) return;
+  var res=B; B=null; clearTimers(); S.keyFn=null;
+  var d=curDeck(), key=d.id+':blitz';
+  var prev=store.best[key]||0, isBest=res.score>prev;
+  if(isBest) store.best[key]=res.score;
+  var xp=Math.round(res.score/25);
+  S.session.tries+=res.ok+res.miss; S.session.correct+=res.ok;
+  addXp(xp);
+  S.hideMastery=false;
+  setStage('<div class="eyebrow">Time</div><div class="big">'+res.score+'</div>'+(isBest?'<p class="prompt sm" style="color:var(--ok)">New best.</p>':'<p class="ctx">Best '+prev+'</p>')+
+    '<div class="stats"><div>Right<b>'+res.ok+'</b></div><div>Missed<b>'+res.miss+'</b></div><div>XP<b>+'+xp+'</b></div></div>'+
+    '<div class="row"><button class="btn pri" data-act="blitz-start">Go again</button><button class="btn" data-act="mode" data-m="drill">Back to drill</button></div>');
+  renderMastery();
+}
+
+/* ---------- QUIZ ---------- */
+var Q=null;
+function renderQuiz(){
+  clearTimers(); Q={n:0,ok:0,card:null,opts:[],answered:false,last:null};
+  S.hideMastery=false; renderMastery(); quizNext();
+}
+function quizNext(){
+  if(Q.n>=10){ quizEnd(); return; }
+  var d=curDeck();
+  var card=pickWeighted(d.cards,store.mastery,Q.last,Math.random);
+  Q.card=card; Q.last=card.id; Q.answered=false;
+  var others=d.cards.filter(function(c){ return c!==card&&c.d!==card.d; });
+  var extra=[];
+  decks().forEach(function(x){ if(x!==d) x.cards.forEach(function(c){ if(c.d!==card.d) extra.push(c); }); });
+  shuffle(others); shuffle(extra);
+  Q.opts=shuffle([card].concat(others.concat(extra).slice(0,3)));
+  setStage('<div class="eyebrow">Question '+(Q.n+1)+' of 10</div><p class="prompt sm">What does this do?</p><div class="answer">'+ansHtml(card)+'</div>'+
+    '<div class="opts">'+Q.opts.map(function(o,i){ return '<button class="opt" data-act="quiz-opt" data-i="'+i+'"><span class="l">['+'ABCD'[i]+']</span><span>'+esc(o.d)+'</span></button>'; }).join('')+'</div>'+
+    '<div id="fb" class="fb" aria-live="polite"></div>');
+  S.keyFn=function(e){
+    if(e.ctrlKey||e.altKey||e.metaKey) return;
+    var i='abcd'.indexOf(String(e.key).toLowerCase());
+    if(i<0) i='1234'.indexOf(e.key);
+    if(i>=0&&i<Q.opts.length){ e.preventDefault(); quizAnswer(i); }
+  };
+}
+function quizAnswer(i){
+  if(!Q||Q.answered) return;
+  Q.answered=true; Q.n++;
+  var ok=Q.opts[i]===Q.card;
+  record(Q.card,ok); S.session.tries++;
+  var btns=document.querySelectorAll('.opt');
+  for(var k=0;k<btns.length;k++){ if(Q.opts[k]===Q.card) btns[k].classList.add('right'); }
+  if(ok){ Q.ok++; S.session.correct++; S.session.streak++; addXp(6); beep('ok'); fb('Correct &middot; +6 XP<span class="ctx">'+esc(Q.card.x||'')+'</span>','ok'); }
+  else { S.session.streak=0; btns[i].classList.add('wrong'); beep('bad'); fb('Not quite.<span class="ctx">'+esc(Q.card.x||'')+'</span>','bad'); renderTop(); }
+  later(quizNext,1600);
+}
+function quizEnd(){
+  S.keyFn=null;
+  var xp=Q.ok>=9?20:(Q.ok>=7?10:0); if(xp) addXp(xp);
+  setStage('<div class="eyebrow">Round complete</div><div class="big">'+Q.ok+'/10</div><p class="ctx">'+(xp?'Bonus +'+xp+' XP for the round.':'Eight or more right earns a bonus.')+'</p>'+
+    '<div class="row"><button class="btn pri" data-act="quiz-again">Another round</button><button class="btn" data-act="mode" data-m="drill">Drill it</button></div>');
+}
+
+/* ---------- MISSION ---------- */
+var M=null;
+var GRADE_XP={S:80,A:60,B:40,C:20};
+var GRADE_ORDER='SABC';
+function renderMission(){
+  clearTimers(); M=null; S.hideMastery=false; renderMastery();
+  var d=curDeck();
+  if(!d.mission){
+    setStage('<div class="eyebrow">Mission</div><p class="prompt">No mission for this deck.</p><p class="ctx">Built-in decks each ship with a five-step scenario. Custom decks are for Learn, Drill, Blitz and Quiz.</p>');
+    return;
+  }
+  var best=store.best[d.id+':mission'];
+  setStage('<div class="eyebrow">Mission briefing</div><p class="prompt">'+esc(d.mission.title)+'</p><p class="prompt sm">'+esc(d.mission.brief)+'</p>'+
+    '<p class="ctx">'+d.mission.steps.length+' steps. No hints until you miss twice. Fewer errors and a faster run earn a better grade.'+(best?' Best grade: '+esc(best)+'.':'')+'</p>'+
+    '<div class="row"><button class="btn pri" data-act="mission-start">Begin</button></div>');
+}
+function missionStart(){ M={i:0,errors:0,stepErr:0,t0:performance.now(),card:null,lock:false}; S.hideMastery=true; renderMastery(); missionStep(); }
+function missionStep(){
+  var d=curDeck(), st=d.mission.steps[M.i];
+  var card=findCard(d,st.c); M.card=card; M.stepErr=0; M.lock=false;
+  setStage('<div class="eyebrow">'+esc(d.mission.title)+' &middot; step '+(M.i+1)+' of '+d.mission.steps.length+'</div><p class="prompt">'+esc(st.s)+'</p>'+inputHtml(card)+
+    '<div id="fb" class="fb" aria-live="polite"></div>'+actionsHtml(card,false,false));
+  bindInput(card,missionSubmit);
+}
+function missionAdvance(){ M.i++; if(M.i>=curDeck().mission.steps.length) missionEnd(); else missionStep(); }
+function missionSubmit(ok){
+  if(!M||M.lock) return;
+  if(ok){ M.lock=true; beep('ok'); fb('Copy.','ok'); later(missionAdvance,300); }
+  else {
+    M.errors++; M.stepErr++; beep('bad');
+    var inp=$('#ans'); if(inp) inp.value='';
+    fb(M.stepErr>=2?('Negative. Answer: '+ansHtml(M.card)):'Negative. Try again.','bad');
+  }
+}
+function missionEnd(){
+  var d=curDeck(), secs=(performance.now()-M.t0)/1000, n=d.mission.steps.length;
+  var timed=d.mission.steps.every(function(s){ var c=findCard(d,s.c); return c&&c.cap!==false; });
+  var g=gradeFor(M.errors,secs,n,timed);
+  var key=d.id+':mission', prev=store.best[key];
+  if(!prev||GRADE_ORDER.indexOf(g)<GRADE_ORDER.indexOf(prev)) store.best[key]=g;
+  var xp=GRADE_XP[g]; addXp(xp);
+  var res={g:g,errors:M.errors,secs:secs,xp:xp};
+  M=null; S.keyFn=null; S.hideMastery=false;
+  setStage('<div class="eyebrow">Mission complete</div><div class="big">'+res.g+'</div><div class="stats"><div>Errors<b>'+res.errors+'</b></div><div>Time<b>'+Math.round(res.secs)+'s</b></div><div>XP<b>+'+res.xp+'</b></div></div>'+
+    '<div class="row"><button class="btn pri" data-act="mission-start">Run it again</button><button class="btn" data-act="mode" data-m="drill">Drill the deck</button></div>');
+  renderMastery();
+}
+
+/* ---------- IMPORT ---------- */
+var SAMPLE='show system info => Show model, serial number and PAN-OS version => Run it in operational mode.\nshow session all => List the active sessions through the firewall\nshow interface all => Show the state of every interface\nshow running security-policy => Show the security rules the dataplane is running\nshow jobs all => List recent commits and other jobs\nctrl+shift+t => Reopen the last closed browser tab';
+function customListHtml(){
+  var list=store.custom||[];
+  if(!list.length) return '<p class="ctx" style="margin-top:18px">No custom decks yet.</p>';
+  return '<div class="lab">Your decks</div>'+list.map(function(d){
+    return '<div class="custom"><span>'+esc(d.name)+' &middot; '+d.cards.length+' cards</span><span class="row" style="margin:0"><button class="btn" data-act="deck-copy" data-id="'+esc(d.id)+'">Copy JSON</button><button class="btn" data-act="deck-del" data-id="'+esc(d.id)+'">Delete</button></span></div>';
+  }).join('');
+}
+function renderImport(){
+  clearTimers(); S.hideMastery=true; renderMastery();
+  setStage('<div class="eyebrow">Deck importer</div>'+
+    '<p class="prompt sm">One card per line: <code>answer =&gt; what it does =&gt; optional note</code>. Key combos such as <code>ctrl+shift+t</code> become press-the-keys cards. Anything else becomes a type-the-command card. Start a line with <code>$ </code> to force a command. A JSON deck with a <code>cards</code> array also works.</p>'+
+    '<label class="lab" for="imp-name">Deck name</label><input id="imp-name" maxlength="30" placeholder="Palo Alto CLI" autocomplete="off">'+
+    '<label class="lab" for="imp-text">Cards</label><textarea id="imp-text" spellcheck="false" placeholder="ctrl+shift+t =&gt; Reopen closed tab"></textarea>'+
+    '<div class="row"><button class="btn pri" data-act="import-add">Add deck</button><button class="btn" data-act="import-sample">Load sample</button></div>'+
+    '<div id="fb" class="fb" aria-live="polite"></div>'+customListHtml()+
+    '<div class="lab">Progress</div><div class="row"><button class="btn" data-act="reset">Reset XP and mastery</button></div>');
+}
+function importAdd(){
+  var r=parseDeckText($('#imp-text').value);
+  if(r.error){ fb(esc(r.error),'bad'); return; }
+  var name=($('#imp-name').value.trim()||r.name||'Custom deck').slice(0,30);
+  var d=finalizeDeck({id:'c'+Date.now().toString(36),name:name,tag:'CUSTOM',cards:r.cards});
+  store.custom.push(d); save();
+  S.deck=d.id; S.idx=0; renderDecks(); toast('Added '+d.cards.length+' cards to '+d.name); go('learn');
+}
+function armConfirm(btn,fn){
+  if(btn.getAttribute('data-armed')){ fn(); return; }
+  var old=btn.textContent; btn.setAttribute('data-armed','1'); btn.textContent='Click again to confirm';
+  later(function(){ btn.removeAttribute('data-armed'); btn.textContent=old; },3000);
+}
+function copyDeck(id){
+  var d=store.custom.filter(function(x){ return x.id===id; })[0]; if(!d) return;
+  var json=JSON.stringify({name:d.name,cards:d.cards.map(function(c){ var o={}; if(c.k) o.keys=c.k; else o.text=c.t; o.desc=c.d; if(c.x) o.ctx=c.x; return o; })},null,2);
+  var fallback=function(){ $('#imp-text').value=json; fb('Clipboard blocked. The deck JSON is in the Cards box: select it and copy.','bad'); };
+  try{ navigator.clipboard.writeText(json).then(function(){ fb('Deck JSON copied.','ok'); },fallback); }catch(e){ fallback(); }
+}
+
+/* ---------- ROUTER ---------- */
+function go(mode){
+  clearTimers(); S.mode=mode; S.hideMastery=false; renderTabs();
+  if(mode==='learn') renderLearn();
+  else if(mode==='drill') renderDrill();
+  else if(mode==='blitz') renderBlitz();
+  else if(mode==='quiz') renderQuiz();
+  else if(mode==='mission') renderMission();
+  else renderImport();
+  renderTop();
+}
+
+document.addEventListener('keydown',function(e){
+  if(!S.keyFn) return;
+  var t=e.target;
+  if(t&&t.closest&&t.closest('input,textarea,select')) return;
+  S.keyFn(e);
+},true);
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-act]'):null;
+  if(!b) { try{ window.focus(); }catch(x){} setArmed(); return; }
+  try{ window.focus(); }catch(x){}
+  var a=b.getAttribute('data-act'), d=curDeck();
+  if(a==='deck'){ S.deck=b.getAttribute('data-id'); S.idx=0; S.lastId=null; renderDecks(); go(S.mode); }
+  else if(a==='mode'){ go(b.getAttribute('data-m')); }
+  else if(a==='card'){ S.idx=parseInt(b.getAttribute('data-i'),10); go('learn'); window.scrollTo(0,0); }
+  else if(a==='prev'){ S.idx=(S.idx-1+d.cards.length)%d.cards.length; renderLearn(); }
+  else if(a==='next'){ S.idx=(S.idx+1)%d.cards.length; renderLearn(); }
+  else if(a==='to-drill'){ go('drill'); }
+  else if(a==='hint'){ if(S.drill&&!S.drill.done&&!S.drill.retry) drillFail(); }
+  else if(a==='skip'){ if(S.mode==='drill') drillNext(); }
+  else if(a==='self'){ if(S.mode==='drill') drillSelf(); else if(S.mode==='mission'&&M&&!M.lock){ M.lock=true; beep('ok'); fb('Copy.','ok'); later(missionAdvance,300); } }
+  else if(a==='miss'){
+    if(S.mode==='drill'&&S.drill&&!S.drill.done){ beep('bad'); drillFail(); }
+    else if(S.mode==='mission'&&M&&!M.lock){ M.errors++; M.stepErr++; beep('bad'); fb('Negative. Answer: '+ansHtml(M.card)+'. Try it again, then press Did it.','bad'); }
+  }
+  else if(a==='blitz-start'){ blitzStart(); }
+  else if(a==='quiz-opt'){ quizAnswer(parseInt(b.getAttribute('data-i'),10)); }
+  else if(a==='quiz-again'){ renderQuiz(); }
+  else if(a==='mission-start'){ missionStart(); }
+  else if(a==='import-add'){ importAdd(); }
+  else if(a==='import-sample'){ $('#imp-text').value=SAMPLE; if(!$('#imp-name').value) $('#imp-name').value='Palo Alto CLI'; fb('Sample loaded. Press Add deck.','ok'); }
+  else if(a==='deck-copy'){ copyDeck(b.getAttribute('data-id')); }
+  else if(a==='deck-del'){ var id=b.getAttribute('data-id'); armConfirm(b,function(){ store.custom=store.custom.filter(function(x){ return x.id!==id; }); if(S.deck===id){ S.deck='cli'; S.idx=0; } save(); renderDecks(); renderImport(); }); }
+  else if(a==='reset'){ armConfirm(b,function(){ store.xp=0; store.mastery={}; store.best={}; save(); S.session={tries:0,correct:0,streak:0}; renderDecks(); renderTop(); renderImport(); fb('Progress cleared. Custom decks kept.','ok'); }); }
+  else if(a==='sound'){ store.sound=!store.sound; save(); renderTop(); if(store.sound) beep('ok'); }
+  setArmed();
+});
+
+$('#name').addEventListener('input',function(){ store.name=this.value.toUpperCase().replace(/[^A-Z0-9_.\- ]/g,'').slice(0,14)||'OPERATOR'; save(); });
+window.addEventListener('focus',setArmed);
+window.addEventListener('blur',setArmed);
+setInterval(setArmed,1000);
+
+renderTop(); renderDecks(); setArmed(); go('learn');
+})();
+</script>
+
+</body>
+</html>
