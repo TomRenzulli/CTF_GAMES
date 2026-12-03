@@ -65,6 +65,9 @@ Challenges are grouped into tracks (`module` on each challenge; `MODULES` define
 | 🔧 Troubleshooting 101 | 6 | 775 | Diagnose a fault from real command output: dead link (NO-CARRIER), DNS vs connectivity, wrong subnet mask, missing default route, duplicate IP, firewall silently dropping a traceroute. Data inline. |
 | 📡 Protocols & Ports | 5 | 525 | What moves the data: OSI layers, the TCP three-way handshake, TCP vs UDP vs ICMP, the DHCP (DORA) lease, and naming a protocol from its well-known port. Data inline. |
 | 🧭 Routing & Delivery | 4 | 550 | How a packet picks its path: static vs learned routes, longest-prefix match, breaking a tie by metric, and hop count from TTL. Picks up where the default gateway leaves off. Data inline. |
+| 🐧 Linux Essentials | 6 | 650 | Live on the CLI: rwx→octal and the SUID bit, a runaway process in `ps`, `grep -c`, an `awk` field, and `ss` port→PID. Data inline. |
+| 🪟 Windows & Active Directory | 5 | 575 | Security event IDs and logon types in Event Viewer, Run-key persistence in the Registry, a GPO password setting, and Domain Admins membership. Data inline. |
+| 🔐 Security Fundamentals | 7 | 775 | The core concepts: CIA triad, authn vs authz, symmetric vs asymmetric, the TLS handshake, hashing (and why it isn't encryption), and IDS vs IPS. Data inline. |
 
 ## The Challenge Ladder
 Generated from the `CHALLENGES` list in `app.py` — regenerate rather than hand-editing.
@@ -155,14 +158,45 @@ Counts are derived at runtime (`TOTAL_CHALLENGES`, `CATEGORY_ORDER`), so this ta
 |52|Lowest Metric Wins|Routing|Breaking a route tie by metric (after admin distance)|125|
 |53|Counting the Hops|Delivery|Computing hop count from TTL decrement|150|
 
+### 🐧 Linux Essentials
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|54|Reading Permissions|Permissions|Converting rwx bits to an octal mode|100|
+|55|The Set-User-ID Bit|Permissions|Spotting a SUID binary in a listing|125|
+|56|The Runaway Process|Processes|Finding the top-CPU process in `ps`|100|
+|57|Count the Matches|Text Tools|Counting matching lines with `grep -c`|100|
+|58|The Right Column|Text Tools|Extracting a field with `awk`|125|
+|59|Who's Listening|Networking CLI|Mapping a listening socket to its PID with `ss`|100|
+
+### 🪟 Windows & Active Directory
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|60|Read the Event|Event Viewer|Recognising the failed-logon event ID (4625)|100|
+|61|The Logon Type|Event Viewer|Reading the Logon Type (RDP = 10)|125|
+|62|Autorun in the Registry|Registry|Finding Run-key persistence|125|
+|63|Password Policy|Group Policy|Reading an enforced GPO setting|100|
+|64|Who's in Domain Admins|Active Directory|Reading privileged-group membership|125|
+
+### 🔐 Security Fundamentals
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|65|The CIA Triad|Concepts|Classifying an incident against C/I/A|100|
+|66|Who Are You vs What You Can Do|Concepts|Authentication vs authorization|100|
+|67|One Key or Two|Crypto|Symmetric vs asymmetric|100|
+|68|The TLS Handshake|Crypto|Which step proves server identity|125|
+|69|Name That Hash|Hashing|Identifying a hash by digest length|125|
+|70|Hashing Isn't Encryption|Concepts|Hashing is one-way, unlike encryption|100|
+|71|Detect or Block|Network Defense|IDS (alert) vs IPS (inline block)|125|
+
 ---
 
-## Networking 101 / Troubleshooting 101 / Protocols & Ports / Routing & Delivery (inline-data tracks)
-Four tracks follow this pattern (slugs `networking`, `troubleshooting`, `protocols`,
-`routing`). Unlike the packet/log/email tracks, these carry **no artifacts**: the data
-a student needs (`ip route`, `ss -tlnp`, a DHCP log, a `show ip route`, a TTL value) is
-pasted into each challenge `story` inside a `<code class='block-code'>` block — so there
-are no `generate.py` files, no `/files/` downloads, and no routes for them. `.block-code` was given
+## Inline-data tracks (networking, troubleshooting, protocols, routing, linux, windows, security)
+Seven tracks follow this pattern (slugs `networking`, `troubleshooting`, `protocols`,
+`routing`, `linux`, `windows`, `security`). Unlike the packet/log/email tracks, these
+carry **no artifacts**: the data a student needs (`ip route`, `ss -tlnp`, a DHCP log, an
+`ls -l`, a Windows event, a GPO dump, a hash, a routing table) is pasted into each
+challenge `story` inside a `<code class='block-code'>` block — so there are no
+`generate.py` files, no `/files/` downloads, and no routes for them. `.block-code` was given
 `white-space: pre-wrap` so these multi-line dumps render; it was previously only
 ever used for single-line snippets.
 

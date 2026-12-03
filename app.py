@@ -1077,6 +1077,377 @@ CHALLENGES += [
 ]
 
 
+# ── Linux Essentials + Windows & AD + Security Fundamentals (inline-data tracks) ──
+CHALLENGES += [
+    {
+        "id": 54, "title": "54 · Reading Permissions",
+        "category": "Permissions", "module": "linux",
+        "skill": "Converting rwx permission bits to an octal mode",
+        "story": "Linux permissions are three groups of <code>rwx</code> &mdash; owner, group, other "
+                 "&mdash; and each group is a single octal digit (<b>r=4, w=2, x=1</b>, added up). "
+                 "Here's a file:<br><br>"
+                 "<code class='block-code'>$ ls -l deploy.sh\n-rwxr-x---  1 deploy ops  482 Dec  3 09:14 deploy.sh</code><br>"
+                 "Ignore the leading <code>-</code> (that's the file type). Convert the nine permission "
+                 "bits to their three-digit octal mode &mdash; the number you'd pass to <code>chmod</code>.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{mode_NNN}</code> &mdash; the three octal digits (e.g. a "
+                 "world-readable script <code>-rwxr-xr-x</code> would be <code>FLAG{mode_755}</code>).",
+        "flag": "FLAG{mode_750}",
+        "points": 100,
+        "notes": [
+            ("r=4, w=2, x=1", "Each permission group is the sum of its bits: read 4, write 2, execute 1. So <code>rwx</code> = 7, <code>rw-</code> = 6, <code>r-x</code> = 5, <code>r--</code> = 4, <code>---</code> = 0. Three groups give three digits: owner, then group, then other."),
+            ("Reading ls -l", "The first character is the type (<code>-</code> file, <code>d</code> directory, <code>l</code> symlink). The next nine are the permissions in three triples. <code>-rwxr-x---</code> is owner <code>rwx</code>=7, group <code>r-x</code>=5, other <code>---</code>=0 &rarr; mode 750. The names after are owner and group (<code>deploy</code> / <code>ops</code>)."),
+            ("Why it matters", "Over-permissive files are a classic finding: a <code>777</code> script anyone can rewrite, a world-readable private key (<code>644</code> on an <code>id_rsa</code> is an instant fail), a config exposing secrets. 'Least privilege' on the filesystem is just the smallest mode that still works."),
+            ("Key tools", "<code>ls -l</code> / <code>stat -c '%a %n'</code> prints the octal mode directly &nbsp;&middot;&nbsp; <code>chmod 750 file</code> sets it &nbsp;&middot;&nbsp; <code>find / -perm -4000</code> hunts risky bits &nbsp;&middot;&nbsp; <code>umask</code> sets the default for new files"),
+        ],
+    },
+    {
+        "id": 55, "title": "55 · The Set-User-ID Bit",
+        "category": "Permissions", "module": "linux",
+        "skill": "Spotting a SUID binary in a permission listing",
+        "story": "Most of the time execute shows as <code>x</code>. But when a binary has the "
+                 "<b>set-user-ID (SUID)</b> bit, the owner's execute slot shows an <code>s</code> instead "
+                 "&mdash; and the program runs with its <i>owner's</i> privileges, not yours. On a root-owned "
+                 "file that means it runs as root. Here's <code>/usr/bin</code>:<br><br>"
+                 "<code class='block-code'>$ ls -l /usr/bin\n-rwxr-xr-x 1 root root   35k Jan 10  2024 wget\n-rwsr-xr-x 1 root root   59k Jan 10  2024 passwd\n-rwxr-xr-x 1 root root   44k Jan 10  2024 curl\n-rwxr-xr-x 1 root root  120k Jan 10  2024 vim</code><br>"
+                 "One of these runs as its owner, not as the caller. Name the binary that has the SUID bit set.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{suid_on_NAME}</code> &mdash; the binary's name (e.g. "
+                 "<code>FLAG{suid_on_sudo}</code>).",
+        "flag": "FLAG{suid_on_passwd}",
+        "points": 125,
+        "notes": [
+            ("The s bit", "SUID replaces the owner's <code>x</code> with <code>s</code> (octal 4000, e.g. <code>chmod 4755</code>). The program then runs with the file owner's user-ID. <code>passwd</code> legitimately needs it so an ordinary user can update the root-owned shadow file. A capital <code>S</code> means the bit is set but execute isn't &mdash; usually a mistake."),
+            ("SUID vs SGID vs sticky", "SUID (4000) runs as the file's owner; SGID (2000, shows <code>s</code> in the group slot) runs as the group or, on a directory, makes new files inherit the group; the sticky bit (1000, <code>t</code> on <code>/tmp</code>) stops users deleting each other's files. All three sit just left of the normal nine bits."),
+            ("Why it matters", "A SUID-root binary is a privilege-escalation magnet: if it can be made to run a shell, read a file or write where it shouldn't, a normal user becomes root. Enumerating SUID binaries is step one of Linux privesc &mdash; GTFOBins catalogues the exploitable ones. An unexpected SUID file is a red flag."),
+            ("Key tools", "<code>find / -perm -4000 -type f 2&gt;/dev/null</code> lists every SUID binary &nbsp;&middot;&nbsp; <code>ls -l</code> shows the <code>s</code> &nbsp;&middot;&nbsp; <code>chmod u+s</code> / <code>u-s</code> sets/clears it &nbsp;&middot;&nbsp; cross-check names against GTFOBins"),
+        ],
+    },
+    {
+        "id": 56, "title": "56 · The Runaway Process",
+        "category": "Processes", "module": "linux",
+        "skill": "Finding the top-CPU process in ps output",
+        "story": "A server's load is through the roof. You grab a process snapshot:<br><br>"
+                 "<code class='block-code'>$ ps aux --sort=-%cpu | head\nUSER   PID   %CPU %MEM  COMMAND\nwww     991   3.2  1.1  nginx: worker\nmysql  1180   7.5  8.4  mysqld\ndeploy 2291  98.7  2.0  /usr/bin/python3 /opt/import/backfill.py\nroot    412   0.4  0.3  systemd-journald\nredis  1507   1.9  2.2  redis-server</code><br>"
+                 "One process is pegging a whole CPU core. Give the PID of the runaway process.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{pid_NNNN}</code> &mdash; the process ID (e.g. <code>FLAG{pid_412}</code>).",
+        "flag": "FLAG{pid_2291}",
+        "points": 100,
+        "notes": [
+            ("Reading ps aux", "<code>ps aux</code> columns: USER, PID, %CPU, %MEM, then the COMMAND. <code>--sort=-%cpu</code> puts the heaviest first. A single-threaded process can show up to 100% (one full core); on multi-core boxes totals can exceed 100%. Here 98.7% is one core maxed out."),
+            ("ps vs top", "<code>ps</code> is a one-shot snapshot; <code>top</code> / <code>htop</code> refresh live so you can watch a spike build. In <code>top</code>, press <kbd>P</kbd> to sort by CPU, <kbd>M</kbd> by memory. For a hung process you usually want the PID to inspect or kill it."),
+            ("Why it matters", "Runaway CPU is either a bug, a stuck loop, or something malicious (a crypto-miner is the classic). The PID is your handle: <code>ls -l /proc/&lt;pid&gt;/exe</code> shows the real binary, <code>/proc/&lt;pid&gt;/cmdline</code> the full command, and <code>kill</code> stops it. Confirm what it is before you kill it."),
+            ("Key tools", "<code>ps aux --sort=-%cpu</code> &nbsp;&middot;&nbsp; <code>top</code> / <code>htop</code> &nbsp;&middot;&nbsp; <code>pidstat 1</code> for per-process CPU over time &nbsp;&middot;&nbsp; <code>ls -l /proc/&lt;pid&gt;/exe</code> and <code>cat /proc/&lt;pid&gt;/cmdline</code> to identify it &nbsp;&middot;&nbsp; <code>kill</code> / <code>kill -9</code>"),
+        ],
+    },
+    {
+        "id": 57, "title": "57 · Count the Matches",
+        "category": "Text Tools", "module": "linux",
+        "skill": "Counting matching lines with grep -c",
+        "story": "You're asked how many users on a host have an interactive bash shell. The relevant "
+                 "lines of <code>/etc/passwd</code>:<br><br>"
+                 "<code class='block-code'>root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nsvc-web:x:1001:1001::/srv/web:/usr/sbin/nologin\nj.okafor:x:1002:1002::/home/j.okafor:/bin/bash\nm.reyes:x:1003:1003::/home/m.reyes:/bin/bash\nbackup:x:1004:1004::/var/backups:/bin/bash\nsvc-sql:x:1005:1005::/srv/sql:/usr/sbin/nologin\nl.novak:x:1006:1006::/home/l.novak:/bin/bash</code><br>"
+                 "Count the accounts whose login shell is <code>/bin/bash</code> (the last field). "
+                 "Don't miscount &mdash; <code>nologin</code> accounts can't log in interactively.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{count_N}</code> &mdash; the number of matching accounts "
+                 "(e.g. <code>FLAG{count_9}</code>).",
+        "flag": "FLAG{count_5}",
+        "points": 100,
+        "notes": [
+            ("grep -c counts lines", "<code>grep -c PATTERN file</code> prints how many <i>lines</i> match, not how many files. Anchor the pattern so you match the shell field and nothing else: <code>grep -c '/bin/bash$'</code> ties it to the end of the line, so a home dir that merely contains the text won't false-match."),
+            ("Match the right thing", "Loose patterns over-count. <code>bash</code> alone would also hit <code>/bin/bash-static</code> or a comment; <code>:/bin/bash$</code> or <code>/bin/bash$</code> pins it to the final field. When a count matters, make the pattern specific and eyeball a few lines with <code>grep -n</code> to be sure."),
+            ("Why it matters", "'How many accounts can actually log in?' is a real audit question &mdash; service accounts should be <code>nologin</code>, and a service account with a real shell is a finding. Counting cleanly with <code>grep -c</code> (then listing with plain <code>grep</code>) is the daily bread of log and config review."),
+            ("Key tools", "<code>grep -c '/bin/bash$' /etc/passwd</code> &nbsp;&middot;&nbsp; <code>grep -n</code> to see which lines &nbsp;&middot;&nbsp; <code>awk -F: '$7==\"/bin/bash\"' /etc/passwd | wc -l</code> as a cross-check &nbsp;&middot;&nbsp; <code>getent passwd</code> for all sources, not just the file"),
+        ],
+    },
+    {
+        "id": 58, "title": "58 · The Right Column",
+        "category": "Text Tools", "module": "linux",
+        "skill": "Extracting a field with awk",
+        "story": "<code>/etc/passwd</code> is colon-separated: <code>name:x:UID:GID:comment:home:shell</code>. "
+                 "You need the <b>UID</b> (the third field) of the account <code>m.reyes</code>:<br><br>"
+                 "<code class='block-code'>svc-web:x:1001:1001::/srv/web:/usr/sbin/nologin\nj.okafor:x:1002:1002::/home/j.okafor:/bin/bash\nm.reyes:x:1012:1003::/home/m.reyes:/bin/bash\nbackup:x:1004:1004::/var/backups:/bin/bash</code><br>"
+                 "Read the UID &mdash; the third colon-separated field &mdash; from the <code>m.reyes</code> line. "
+                 "(Mind the gap: the UID and GID differ on that row.)<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{uid_NNNN}</code> &mdash; the numeric UID (e.g. <code>FLAG{uid_1000}</code>).",
+        "flag": "FLAG{uid_1012}",
+        "points": 125,
+        "notes": [
+            ("awk splits on a delimiter", "<code>awk -F: '{print $3}'</code> sets the field separator to <code>:</code> and prints the third field. Add a condition to pick the row: <code>awk -F: '$1==\"m.reyes\"{print $3}'</code> prints only that user's UID. Fields are 1-indexed; <code>$0</code> is the whole line."),
+            ("Why fields beat eyeballing", "Counting colons by hand goes wrong fast, especially when a field is empty (note the <code>::</code> &mdash; an empty comment field). Letting <code>awk</code> or <code>cut -d: -f3</code> split on the delimiter removes the guesswork, and it scales to thousands of rows."),
+            ("Why it matters", "UID <b>0</b> is root &mdash; any account with UID 0 is root, whatever it's called, which is a backdoor technique worth catching. Low UIDs are system accounts; human users usually start at 1000. Pulling a specific field out of a structured file is the core skill behind every log and CSV triage."),
+            ("Key tools", "<code>awk -F: '$1==\"m.reyes\"{print $3}' /etc/passwd</code> &nbsp;&middot;&nbsp; <code>cut -d: -f3</code> &nbsp;&middot;&nbsp; <code>getent passwd m.reyes</code> &nbsp;&middot;&nbsp; <code>id m.reyes</code> to resolve it directly &nbsp;&middot;&nbsp; <code>awk -F: '$3==0' /etc/passwd</code> finds every UID-0 account"),
+        ],
+    },
+    {
+        "id": 59, "title": "59 · Who's Listening",
+        "category": "Networking CLI", "module": "linux",
+        "skill": "Mapping a listening socket to its owning PID with ss",
+        "story": "A security scan flagged something listening on <code>0.0.0.0:8080</code> &mdash; reachable "
+                 "from anywhere. You need to know which process to go ask about. Run <code>ss</code>:<br><br>"
+                 "<code class='block-code'>$ ss -tlnp\nState   Local Address:Port   Process\nLISTEN  127.0.0.1:5432       users:((\"postgres\",pid=1507,fd=5))\nLISTEN  0.0.0.0:22           users:((\"sshd\",pid=712,fd=3))\nLISTEN  0.0.0.0:8080         users:((\"python3\",pid=1180,fd=3))\nLISTEN  127.0.0.1:6379       users:((\"redis-server\",pid=990,fd=6))</code><br>"
+                 "Find the socket bound to <code>0.0.0.0:8080</code> and read the PID of the process that owns it.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{pid_NNNN}</code> &mdash; the owning process ID (e.g. <code>FLAG{pid_990}</code>).",
+        "flag": "FLAG{pid_1180}",
+        "points": 100,
+        "notes": [
+            ("ss -tlnp decoded", "<code>t</code> TCP, <code>l</code> listening, <code>n</code> numeric (don't resolve names/ports), <code>p</code> show the process. The <code>users:((...pid=N...))</code> field names the program and its PID. <code>ss</code> is the modern replacement for <code>netstat -tlnp</code>."),
+            ("Bind address matters", "<code>127.0.0.1:8080</code> only accepts local connections; <code>0.0.0.0:8080</code> accepts them on <i>every</i> interface, including any public one. Same port, very different exposure &mdash; the bind address is half the risk (the other half is the port, see Networking 101 #36)."),
+            ("Why it matters", "'What is listening, and who owns it?' is the first question in both hardening and incident response. The PID is the thread you pull: <code>ls -l /proc/&lt;pid&gt;/exe</code> for the binary, <code>/proc/&lt;pid&gt;/cmdline</code> for how it started. An unexpected public listener owned by an odd process is how you catch a backdoor or a shell."),
+            ("Key tools", "<code>ss -tlnp</code> / <code>ss -tulnp</code> (add UDP) &nbsp;&middot;&nbsp; <code>netstat -tlnp</code> &nbsp;&middot;&nbsp; <code>lsof -i :8080</code> &nbsp;&middot;&nbsp; <code>fuser 8080/tcp</code> &nbsp;&middot;&nbsp; then <code>ps -p &lt;pid&gt; -o pid,user,cmd</code> to identify it"),
+        ],
+    },
+    {
+        "id": 60, "title": "60 · Read the Event",
+        "category": "Event Viewer", "module": "windows",
+        "skill": "Recognising the Windows failed-logon event ID",
+        "story": "Windows writes every security-relevant action to the <b>Security</b> event log, each with "
+                 "an <b>Event ID</b>. Here's one entry from a domain controller:<br><br>"
+                 "<code class='block-code'>Log Name:      Security\nSource:        Microsoft-Windows-Security-Auditing\nEvent ID:      4625\nTask Category: Logon\nKeywords:      Audit Failure\nAccount Name:  j.okafor\nFailure Reason: Unknown user name or bad password\nStatus:        0xC000006D</code><br>"
+                 "This entry records a <b>failed</b> logon attempt. Give the Event ID that identifies a "
+                 "failed logon.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{event_NNNN}</code> &mdash; the numeric Event ID (e.g. a "
+                 "successful logon is <code>FLAG{event_4624}</code>).",
+        "flag": "FLAG{event_4625}",
+        "points": 100,
+        "notes": [
+            ("The logon event IDs", "<b>4624</b> = successful logon, <b>4625</b> = failed logon, <b>4634</b>/<b>4647</b> = logoff, <b>4648</b> = logon with explicit credentials. 'Audit Failure' in Keywords plus 4625 is the signature of a bad password attempt &mdash; and a burst of them is a brute force."),
+            ("Reading an event", "The key fields are Event ID (what happened), Account Name (to whom), Keywords (Audit Success/Failure), and the status code. <code>0xC000006D</code> is 'bad username or password'; <code>0xC0000234</code> is 'account locked out'. The sub-status often says precisely why."),
+            ("Why it matters", "4625 is the single most useful Windows detection: many 4625s then one 4624 for the same account is a successful brute force (the Windows twin of the auth-log challenge in the Logs track). SIEMs alert on 4625 rate and on 4625 followed by 4624. Knowing the IDs lets you write the rule."),
+            ("Key tools", "Event Viewer &rarr; Windows Logs &rarr; Security &nbsp;&middot;&nbsp; <code>wevtutil qe Security /q:\"*[System[(EventID=4625)]]\"</code> &nbsp;&middot;&nbsp; PowerShell <code>Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625}</code> &nbsp;&middot;&nbsp; forward to a SIEM via WEF/Sysmon"),
+        ],
+    },
+    {
+        "id": 61, "title": "61 · The Logon Type",
+        "category": "Event Viewer", "module": "windows",
+        "skill": "Reading the Logon Type on a Windows logon event",
+        "story": "A successful logon (4624) carries a <b>Logon Type</b> that says <i>how</i> the user "
+                 "authenticated. During an investigation you find this:<br><br>"
+                 "<code class='block-code'>Event ID:      4624\nTask Category: Logon\nAccount Name:  svc-backup\nLogon Type:    10\nSource Network Address: 203.0.113.44\nAuth Package:  Negotiate</code><br>"
+                 "Logon Type tells you the method. This one is a remote interactive (Remote Desktop) logon "
+                 "&mdash; a service account logging in over RDP from an external address, which is worth a "
+                 "second look. Give the Logon Type number shown.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{logon_type_NN}</code> &mdash; the number (e.g. an interactive "
+                 "console logon is <code>FLAG{logon_type_2}</code>).",
+        "flag": "FLAG{logon_type_10}",
+        "points": 125,
+        "notes": [
+            ("The common logon types", "<b>2</b> interactive (at the console), <b>3</b> network (file share, most common), <b>4</b> batch, <b>5</b> service, <b>7</b> unlock, <b>8</b> network cleartext, <b>9</b> new-credentials (runas), <b>10</b> remote interactive (RDP/Terminal Services), <b>11</b> cached. Type 10 = someone is on the box via Remote Desktop."),
+            ("Why the type matters", "The same 4624 means very different things by type. Type 10 (RDP) on a server, especially by a service account or from an external IP, is a lateral-movement and hands-on-keyboard indicator. Type 3 is routine. The Source Network Address tells you from where."),
+            ("Service accounts shouldn't RDP", "A <code>svc-*</code> account exists to run a service (logon type 5), not to log in interactively. An RDP (type 10) logon by a service account is a strong sign the credential has been stolen and is being used by a person. Pair it with the source IP and the time."),
+            ("Key tools", "<code>Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624}</code> then inspect <code>LogonType</code> &nbsp;&middot;&nbsp; filter RDP with Microsoft-Windows-TerminalServices logs &nbsp;&middot;&nbsp; correlate Source Network Address against known admin jump hosts"),
+        ],
+    },
+    {
+        "id": 62, "title": "62 · Autorun in the Registry",
+        "category": "Registry", "module": "windows",
+        "skill": "Finding a Run-key persistence entry in the registry",
+        "story": "Malware loves to survive a reboot. The classic trick is an autostart entry under a "
+                 "<b>Run</b> key &mdash; every value there launches at logon. You dump the user's Run key:<br><br>"
+                 "<code class='block-code'>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\n    OneDrive      REG_SZ   \"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background\n    Teams         REG_SZ   \"C:\\Users\\m.reyes\\AppData\\Local\\Microsoft\\Teams\\Update.exe\"\n    SysUpdate     REG_SZ   \"C:\\Users\\m.reyes\\AppData\\Roaming\\svch0st.exe\"\n    Steam         REG_SZ   \"C:\\Program Files (x86)\\Steam\\steam.exe\" -silent</code><br>"
+                 "Three of these are normal apps. One launches a suspicious binary from a user-writable "
+                 "<code>AppData</code> path with a lookalike name. Give the <b>value name</b> of the "
+                 "persistence entry.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{autorun_NAME}</code> &mdash; the registry value's name (e.g. "
+                 "<code>FLAG{autorun_Steam}</code>).",
+        "flag": "FLAG{autorun_SysUpdate}",
+        "points": 125,
+        "notes": [
+            ("Run keys", "<code>...\\CurrentVersion\\Run</code> under both <b>HKCU</b> (this user) and <b>HKLM</b> (all users) launches every listed value at logon. <code>RunOnce</code> does it once then deletes the entry. These are the most-used persistence locations on Windows and the first place to look after a compromise."),
+            ("What looks wrong here", "Legit apps run from <code>Program Files</code> with a sensible name. <code>svch0st.exe</code> is a typosquat of the real <code>svchost.exe</code>, and it lives in <code>AppData\\Roaming</code> &mdash; a user-writable folder no genuine installer targets for a system-sounding tool. Name + path together give it away."),
+            ("Why it matters", "Autorun persistence is how a foothold survives reboots and logoffs. Autoruns (Sysinternals) and EDR enumerate every autostart extensibility point (ASEP) &mdash; Run keys, services, scheduled tasks, startup folder. Reading a Run key by eye and spotting the odd one out is the entry-level version of that."),
+            ("Key tools", "<code>reg query HKCU\\...\\Run</code> and the HKLM equivalent &nbsp;&middot;&nbsp; Sysinternals <b>Autoruns</b> &nbsp;&middot;&nbsp; PowerShell <code>Get-ItemProperty HKCU:\\...\\Run</code> &nbsp;&middot;&nbsp; check the startup folder and <code>schtasks</code> too"),
+        ],
+    },
+    {
+        "id": 63, "title": "63 · Password Policy",
+        "category": "Group Policy", "module": "windows",
+        "skill": "Reading an enforced setting from a Group Policy dump",
+        "story": "<b>Group Policy</b> pushes settings to every machine in a domain. Here's the password "
+                 "policy section of a <code>gpresult</code> report for the default domain policy:<br><br>"
+                 "<code class='block-code'>Account Policies / Password Policy\n    Enforce password history           24 passwords\n    Maximum password age                90 days\n    Minimum password age                 1 day\n    Minimum password length             14 characters\n    Password must meet complexity        Enabled\n    Store passwords reversible encrypt   Disabled</code><br>"
+                 "What minimum password length does this policy enforce? Read the value, in characters.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{min_length_NN}</code> &mdash; the number of characters (e.g. "
+                 "<code>FLAG{min_length_8}</code>).",
+        "flag": "FLAG{min_length_14}",
+        "points": 100,
+        "notes": [
+            ("What a password policy sets", "The core knobs: minimum length, complexity, maximum age (forced rotation), minimum age (stops instant re-use cycling), and history (how many old passwords are remembered). 14 + complexity is a common baseline; modern guidance (NIST) leans toward longer length and <i>fewer</i> forced rotations."),
+            ("Group Policy basics", "A GPO is a set of settings linked to a site, domain or OU; machines apply them at boot and on refresh. <code>gpresult</code> shows the <i>resulting</i> policy after all GPOs merge (the 'Resultant Set of Policy'). 'Store passwords using reversible encryption' should always be Disabled &mdash; Enabled means cleartext-equivalent storage."),
+            ("Why it matters", "Password policy is a top audit item and an attacker's recon target: a low minimum length or no lockout makes brute force and password-spray viable. Reading a GPO dump to confirm what's actually enforced (not just what someone thinks is set) is routine blue-team and compliance work."),
+            ("Key tools", "<code>gpresult /r</code> / <code>/h report.html</code> &nbsp;&middot;&nbsp; <code>secpol.msc</code> (local) &nbsp;&middot;&nbsp; <code>net accounts</code> shows the effective policy &nbsp;&middot;&nbsp; PowerShell <code>Get-ADDefaultDomainPasswordPolicy</code> &nbsp;&middot;&nbsp; <code>rsop.msc</code> for the resultant set"),
+        ],
+    },
+    {
+        "id": 64, "title": "64 · Who's in Domain Admins",
+        "category": "Active Directory", "module": "windows",
+        "skill": "Reading privileged group membership in Active Directory",
+        "story": "<b>Domain Admins</b> is the most powerful group in an Active Directory domain &mdash; "
+                 "effectively full control of every machine. It should contain only a tiny, known set of "
+                 "accounts. You list it:<br><br>"
+                 "<code class='block-code'>C:\\> net group \"Domain Admins\" /domain\nGroup name     Domain Admins\nComment        Designated administrators of the domain\n\nMembers\n-------------------------------------------------------------\nAdministrator            a.singh-adm            svc-backup\nThe command completed successfully.</code><br>"
+                 "Two of these are expected: the built-in <code>Administrator</code> and a named admin "
+                 "account (<code>-adm</code>). The third is a <b>service account</b> that has no business "
+                 "being a domain admin. Name the account that shouldn't be there.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{da_member_NAME}</code> &mdash; the account name, with any "
+                 "hyphen written as an underscore (e.g. <code>FLAG{da_member_j_doe}</code>).",
+        "flag": "FLAG{da_member_svc_backup}",
+        "points": 125,
+        "notes": [
+            ("Privileged groups", "<b>Domain Admins</b>, <b>Enterprise Admins</b> and <b>Schema Admins</b> are the AD crown jewels; local <b>Administrators</b> and <b>Backup Operators</b> matter per-host. Membership should be minimal, named, and reviewed. A dedicated admin account (<code>-adm</code>) separate from a daily-driver login is good practice."),
+            ("Why a service account here is wrong", "Service accounts run unattended with passwords that rarely change and are often readable by apps &mdash; a terrible thing to grant domain-wide admin. Attackers add their foothold account to Domain Admins for persistence, and 'service account in DA' is a top finding in every AD review (and what tools like BloodHound surface)."),
+            ("Why it matters", "One extra member of Domain Admins can mean total domain compromise. Enumerating privileged-group membership is step one of both hardening and incident response; an unexpected or stale member is the lead you chase. Tiered admin models exist precisely to keep this list short."),
+            ("Key tools", "<code>net group \"Domain Admins\" /domain</code> &nbsp;&middot;&nbsp; PowerShell <code>Get-ADGroupMember \"Domain Admins\"</code> &nbsp;&middot;&nbsp; <code>Get-ADGroupMember -Recursive</code> catches nested groups &nbsp;&middot;&nbsp; BloodHound maps who can reach DA indirectly"),
+        ],
+    },
+    {
+        "id": 65, "title": "65 · The CIA Triad",
+        "category": "Concepts", "module": "security",
+        "skill": "Classifying an incident against the CIA triad",
+        "story": "Security goals come down to three properties &mdash; the <b>CIA triad</b>:<br><br>"
+                 "<code class='block-code'>Confidentiality  keeping data secret from those not allowed to see it\nIntegrity        keeping data accurate and unaltered; detecting tampering\nAvailability     keeping systems and data reachable when needed</code><br>"
+                 "Now an incident:<br><br>"
+                 "<code class='block-code'>An attacker with write access to the billing database quietly\nchanged customer account balances. Nothing was taken offline and\nno records were copied out — the numbers were simply altered.</code><br>"
+                 "Which property of the triad does this incident attack most directly? Nothing was stolen "
+                 "(not confidentiality) and nothing went down (not availability) &mdash; the data was "
+                 "<i>altered</i>.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{cia_WORD}</code> &mdash; the single triad property, lowercase "
+                 "(e.g. <code>FLAG{cia_availability}</code>).",
+        "flag": "FLAG{cia_integrity}",
+        "points": 100,
+        "notes": [
+            ("The three properties", "<b>Confidentiality</b> = only authorised people can read it (broken by a data leak). <b>Integrity</b> = data is accurate and any change is authorised and detectable (broken by tampering). <b>Availability</b> = it's there when you need it (broken by an outage or ransomware). Every control serves one or more of these."),
+            ("Mapping attacks to the triad", "Data theft / eavesdropping &rarr; confidentiality. Tampering, fraud, unauthorised changes &rarr; integrity. DoS, ransomware, deletion &rarr; availability. Some incidents hit more than one (ransomware harms availability and, if it also exfiltrates, confidentiality). Here the balances were changed, not read or deleted &mdash; integrity."),
+            ("Why it matters", "The triad is the vocabulary of risk. Naming which property an incident or a control touches keeps conversations precise: a backup protects availability and integrity, encryption protects confidentiality, a hash or signature protects integrity. It's the first model every framework builds on."),
+            ("Key tools", "Not a tool challenge &mdash; it's a lens. Integrity controls in practice: hashes and checksums, digital signatures, database constraints and audit logs, file-integrity monitoring (AIDE, Tripwire), and access control that limits who can write."),
+        ],
+    },
+    {
+        "id": 66, "title": "66 · Who Are You vs What You Can Do",
+        "category": "Concepts", "module": "security",
+        "skill": "Distinguishing authentication from authorization",
+        "story": "Two words that sound alike and mean different things:<br><br>"
+                 "<code class='block-code'>Authentication  proving WHO you are      (password, MFA, key, badge)\nAuthorization   what you are ALLOWED to do (permissions, roles, ACLs)</code><br>"
+                 "A web app logs this sequence for one user:<br><br>"
+                 "<code class='block-code'>10:02  login: user j.okafor — password accepted, MFA passed   200 OK\n10:03  GET /dashboard                                         200 OK\n10:04  GET /admin/users  — valid session, role=viewer         403 Forbidden</code><br>"
+                 "The user proved who they are (login succeeded) but was refused at <code>/admin/users</code>. "
+                 "Which of the two checks <b>failed</b> at 10:04?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{failed_WORD}</code> &mdash; the one that failed, lowercase "
+                 "(e.g. <code>FLAG{failed_authentication}</code>).",
+        "flag": "FLAG{failed_authorization}",
+        "points": 100,
+        "notes": [
+            ("AuthN vs AuthZ", "<b>Authentication (AuthN)</b> answers 'who are you?' and happens first &mdash; password, MFA, certificate, passkey. <b>Authorization (AuthZ)</b> answers 'are you allowed to do this?' and happens after, on every request &mdash; roles, permissions, ACLs. You can be authenticated and still not authorized."),
+            ("Reading the clues", "HTTP makes the split visible: <b>401 Unauthorized</b> actually means 'not authenticated' (log in), while <b>403 Forbidden</b> means 'authenticated but not authorized' (you're known, but not allowed). Here the login succeeded and the 403 is an authorization failure &mdash; the role <code>viewer</code> can't reach an admin page."),
+            ("Why it matters", "Most access-control bugs are <i>authorization</i> bugs: the user is logged in but the app forgets to check whether they're allowed, so changing an ID in the URL reveals someone else's data (IDOR / broken access control &mdash; #1 in the OWASP Top 10). AuthN gets the headlines; AuthZ is where the breaches hide."),
+            ("Key tools", "Not a tool challenge. In practice: enforce AuthZ server-side on every request, not in the UI; use role/attribute-based checks; test by changing IDs and roles; 401 vs 403 in logs is your quick tell for which layer failed."),
+        ],
+    },
+    {
+        "id": 67, "title": "67 · One Key or Two",
+        "category": "Crypto", "module": "security",
+        "skill": "Telling symmetric from asymmetric cryptography",
+        "story": "Two families of encryption, split by how many keys:<br><br>"
+                 "<code class='block-code'>Family A — ONE shared secret key encrypts and decrypts.\n           Fast; good for bulk data. Both sides must already share the key.\n           Examples: AES, ChaCha20, 3DES\nFamily B — a KEY PAIR: a public key anyone can have, and a private\n           key kept secret. Encrypt with one, decrypt with the other.\n           Solves key exchange and enables signatures. Slower.\n           Examples: RSA, ECC, Diffie-Hellman</code><br>"
+                 "You send a file to someone by encrypting it with <b>their public key</b>, so only their "
+                 "private key can open it. Which family does <b>RSA</b> belong to &mdash; the one-key family "
+                 "or the key-pair family?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{rsa_is_WORD}</code> &mdash; <code>symmetric</code> or "
+                 "<code>asymmetric</code> (e.g. <code>FLAG{rsa_is_symmetric}</code> if you think it's the "
+                 "one-key family).",
+        "flag": "FLAG{rsa_is_asymmetric}",
+        "points": 100,
+        "notes": [
+            ("Symmetric = one key", "Symmetric ciphers (AES, ChaCha20) use a single shared secret for both encrypt and decrypt. They're fast and do the heavy lifting on bulk data &mdash; but both parties must somehow already share the key, which is the hard part."),
+            ("Asymmetric = a key pair", "Public-key crypto (RSA, ECC, Diffie-Hellman) uses a mathematically linked pair: a public key you hand out and a private key you guard. Encrypt to someone with their public key (only their private key opens it); sign with your private key (anyone verifies with your public key). Slower, so it's used to exchange a symmetric key, not to bulk-encrypt."),
+            ("They work together", "Real systems are hybrid: asymmetric crypto to authenticate and agree on a session key, then fast symmetric crypto for the actual data. TLS does exactly this (next challenge). PKI &mdash; certificates and CAs &mdash; is the trust layer that tells you whose public key you really have."),
+            ("Why it matters", "Mixing them up leads to real mistakes: trying to bulk-encrypt with RSA, or assuming a shared password gives you signatures. Knowing which family a tool is tells you what it can and can't do &mdash; secrecy, key exchange, or proof of origin."),
+        ],
+    },
+    {
+        "id": 68, "title": "68 · The TLS Handshake",
+        "category": "Crypto", "module": "security",
+        "skill": "Identifying which TLS step proves the server's identity",
+        "story": "When your browser opens an <code>https://</code> site, TLS runs a short handshake before any "
+                 "page data flows:<br><br>"
+                 "<code class='block-code'>1  Client -> Server   ClientHello     (TLS versions, cipher list, random)\n2  Server -> Client   ServerHello     (chosen cipher, random)\n3  Server -> Client   Certificate     (server's cert, signed by a CA)\n4  Client <-> Server  Key Exchange    (agree a shared session key)\n5  Client <-> Server  Finished        (switch to encrypted symmetric traffic)</code><br>"
+                 "One of these steps is where the <b>server proves who it is</b> &mdash; it presents something "
+                 "signed by a certificate authority that the client validates against its trust store. Name "
+                 "that step's message.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{server_WORD}</code> &mdash; the one-word message name, lowercase "
+                 "(e.g. <code>FLAG{server_hello}</code> for step 2).",
+        "flag": "FLAG{server_certificate}",
+        "points": 125,
+        "notes": [
+            ("What the handshake achieves", "Three things before any data: agree on a cipher (Hellos), authenticate the server (Certificate), and establish a shared symmetric session key without ever sending it in the clear (Key Exchange, e.g. ECDHE). Then both sides switch to fast symmetric encryption for the actual traffic."),
+            ("The certificate is the identity", "The server's <b>Certificate</b> binds its domain name to a public key and is signed by a Certificate Authority your client already trusts. The client checks the signature chain, the name, and the expiry. This is the PKI trust layer &mdash; it's what stops you talking to an impostor. A bad or mismatched cert is exactly the browser warning users are tempted to click through."),
+            ("Hybrid in action", "TLS is the textbook hybrid system: asymmetric crypto (the cert and key exchange) authenticates and bootstraps a shared secret, then symmetric crypto encrypts the session. That's why both families from the previous challenge matter &mdash; neither does the whole job alone."),
+            ("Key tools", "<code>openssl s_client -connect host:443</code> shows the cert chain &nbsp;&middot;&nbsp; <code>curl -v https://host</code> &nbsp;&middot;&nbsp; Wireshark dissects the handshake (ClientHello/ServerHello/Certificate) &nbsp;&middot;&nbsp; browser padlock &rarr; certificate details"),
+        ],
+    },
+    {
+        "id": 69, "title": "69 · Name That Hash",
+        "category": "Hashing", "module": "security",
+        "skill": "Identifying a hash algorithm by digest length",
+        "story": "A hash is a fixed-length fingerprint of data, and each algorithm has a <b>fixed output "
+                 "length</b> &mdash; so you can often name the algorithm just by counting hex characters:<br><br>"
+                 "<code class='block-code'>MD5      128 bits = 32 hex characters\nSHA-1    160 bits = 40 hex characters\nSHA-256  256 bits = 64 hex characters</code><br>"
+                 "You pulled this digest from a file-integrity manifest:<br><br>"
+                 "<code class='block-code'>9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</code><br>"
+                 "Count the hex characters and name the algorithm that produces that length.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{ALGO_N_hex}</code> &mdash; the algorithm (<code>md5</code>, "
+                 "<code>sha1</code> or <code>sha256</code>) and the hex length (e.g. <code>FLAG{md5_32_hex}</code>).",
+        "flag": "FLAG{sha256_64_hex}",
+        "points": 125,
+        "notes": [
+            ("Length names the algorithm", "Output length is fixed per algorithm: MD5 32 hex, SHA-1 40, SHA-256 64, SHA-512 128. Counting characters is the quickest first guess for an unknown hash &mdash; it narrows it before you reach for a tool. (Length alone can't distinguish same-length algorithms, but it rules most out.)"),
+            ("MD5 and SHA-1 are broken", "MD5 and SHA-1 are still <i>seen</i> everywhere but must not be trusted for security: practical collisions exist, so an attacker can craft two different inputs with the same hash. Use SHA-256 or better for integrity and signatures. Finding MD5 in a new design is a finding."),
+            ("Why it matters", "You meet hashes constantly: file-integrity manifests, password storage, Git commit IDs, malware IOCs. Recognising the algorithm tells you how much to trust it and which cracking/lookup approach fits. Tools like <code>hashid</code> and hashcat's modes start from exactly this length-and-shape guess."),
+            ("Key tools", "<code>md5sum</code> / <code>sha1sum</code> / <code>sha256sum</code> &nbsp;&middot;&nbsp; <code>hashid</code> or <code>hash-identifier</code> &nbsp;&middot;&nbsp; <code>echo -n &lt;hash&gt; | wc -c</code> to count &nbsp;&middot;&nbsp; hashcat <code>-m</code> modes map to algorithms"),
+        ],
+    },
+    {
+        "id": 70, "title": "70 · Hashing Isn't Encryption",
+        "category": "Concepts", "module": "security",
+        "skill": "Understanding that hashing is one-way, unlike encryption",
+        "story": "A teammate says 'let's just encrypt the passwords with SHA-256.' That sentence has a bug "
+                 "in it. Consider how a hash behaves:<br><br>"
+                 "<code class='block-code'>hash(\"hunter2\")  ->  f52fbd...c9  (same output every time)\nhash(\"hunter2\")  ->  f52fbd...c9  (identical again)\nThere is NO key, and NO function that turns f52fbd...c9 back into \"hunter2\".</code><br>"
+                 "Encryption is reversible <i>with a key</i>; hashing has <b>no key</b> and <b>cannot be "
+                 "reversed</b> &mdash; you can only hash a guess and compare. What is the one property of a "
+                 "hash that this describes: that it only goes forward and can't be undone?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{hash_is_HYPHENATED}</code> &mdash; the property as two words "
+                 "joined by a hyphen (e.g. a reversible process would be <code>FLAG{hash_is_two-way}</code>).",
+        "flag": "FLAG{hash_is_one-way}",
+        "points": 100,
+        "notes": [
+            ("One-way by design", "A cryptographic hash is deterministic (same input &rarr; same output) but <b>one-way</b>: there's no key and no inverse. You can't compute the input from the digest &mdash; you can only hash candidate inputs and check for a match. That's the whole point, and it's why 'decrypt this hash' is a contradiction."),
+            ("Hash vs encrypt vs encode", "<b>Encoding</b> (Base64) is reversible with no secret &mdash; not security. <b>Encryption</b> is reversible <i>with a key</i> &mdash; for confidentiality. <b>Hashing</b> is not reversible at all &mdash; for integrity and for verifying a secret without storing it. Mixing these up is one of the most common beginner errors."),
+            ("How passwords really get stored", "You don't encrypt passwords &mdash; you store a <b>salted</b> hash with a slow algorithm (bcrypt, scrypt, Argon2) and verify by hashing the attempt. Fast hashes like plain SHA-256 are crackable at billions/sec; the salt stops precomputed rainbow tables; the slowness stops bulk guessing. 'Cracking' a hash is guessing, not reversing."),
+            ("Why it matters", "The one-way property is why a stolen hash database isn't instantly a password database &mdash; and why weak or unsalted hashing undoes that protection. Knowing hashing can't be reversed (only guessed against) shapes how you store secrets and how you assess a breach."),
+        ],
+    },
+    {
+        "id": 71, "title": "71 · Detect or Block",
+        "category": "Network Defense", "module": "security",
+        "skill": "Distinguishing an IDS from an IPS by where it sits",
+        "story": "Two defensive devices, one key difference &mdash; <b>where they sit</b> and what they can do:<br><br>"
+                 "<code class='block-code'>IDS  Intrusion DETECTION System — watches a copy of the traffic\n     (a SPAN/mirror port). Sees everything, alerts on bad traffic,\n     but is OUT of band — it cannot stop a packet.\nIPS  Intrusion PREVENTION System — sits INLINE, in the traffic path.\n     Every packet passes through it, so it can DROP a malicious one\n     before it reaches the target.</code><br>"
+                 "Incident note:<br><br>"
+                 "<code class='block-code'>A known-exploit packet was sent to the web server. The security\nappliance it passed THROUGH matched the signature and DROPPED the\npacket inline — the server never received it.</code><br>"
+                 "A device that sits in the traffic path and <i>drops</i> the packet is which of the two?<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{inline_block_WORD}</code> &mdash; <code>ids</code> or "
+                 "<code>ips</code> (e.g. <code>FLAG{inline_block_ids}</code>).",
+        "flag": "FLAG{inline_block_ips}",
+        "points": 125,
+        "notes": [
+            ("IDS watches, IPS blocks", "An <b>IDS</b> gets a copy of traffic (mirror/SPAN) and raises alerts &mdash; it's out of band, so it can detect but never stop. An <b>IPS</b> sits inline on the wire, so every packet flows through it and it can drop or reset a malicious one in real time. Same detection engine; the difference is placement and power."),
+            ("Where they sit", "Out-of-band (IDS) can't add latency or break traffic if it fails, but can only warn. Inline (IPS) can prevent, but a bad rule or a failure can block legitimate traffic &mdash; so IPS rules are tuned carefully and 'fail-open' vs 'fail-closed' is a real decision. A firewall is also inline but filters by rules (ports/addresses) rather than attack signatures."),
+            ("Firewall vs IDS/IPS", "A <b>firewall</b> decides what's allowed by policy (this port, that address). An <b>IDS/IPS</b> inspects the <i>content</i> of allowed traffic for attacks. Modern NGFWs fold IPS in. Think of the firewall as the door and the IPS as the guard inspecting what comes through it."),
+            ("Key tools", "Snort / Suricata run as either IDS or IPS depending on deployment &nbsp;&middot;&nbsp; Zeek for rich network monitoring &nbsp;&middot;&nbsp; a SPAN/TAP feeds an IDS &nbsp;&middot;&nbsp; inline bridge/routed mode makes it an IPS &nbsp;&middot;&nbsp; alerts flow to a SIEM"),
+        ],
+    },
+]
+
+
 # ── Modules / tracks ──────────────────────────────────────────────────────────
 # The ladder outgrew a single grid at ~20 cards, so challenges are grouped into
 # tracks. `module` on each challenge is the slug; anything without one falls back
@@ -1133,6 +1504,27 @@ MODULES = [
         "blurb": "How a packet picks its path: static vs learned routes, longest-prefix "
                  "match, breaking a tie by metric, and reading hop count from a packet's "
                  "TTL. Picks up where the default gateway leaves off. Data inline.",
+    },
+    {
+        "slug": "linux", "name": "Linux Essentials", "icon": "🐧",
+        "level": "Core skill",
+        "blurb": "Live on the command line: rwx permissions and the SUID bit, reading "
+                 "ps/top for a runaway process, counting with grep, pulling a field with "
+                 "awk, and mapping a listening port to its PID with ss. Data inline.",
+    },
+    {
+        "slug": "windows", "name": "Windows & Active Directory", "icon": "🪟",
+        "level": "Core skill",
+        "blurb": "The Windows side: Security event IDs and logon types in Event Viewer, "
+                 "Run-key persistence in the Registry, a Group Policy password setting, "
+                 "and privileged-group membership in Active Directory. Data inline.",
+    },
+    {
+        "slug": "security", "name": "Security Fundamentals", "icon": "🔐",
+        "level": "Start here",
+        "blurb": "The concepts the whole field rests on: the CIA triad, authentication "
+                 "vs authorization, symmetric vs asymmetric crypto, the TLS handshake, "
+                 "hashing (and why it isn't encryption), and IDS vs IPS. Data inline.",
     },
 ]
 MODULE_BY_SLUG = {m["slug"]: m for m in MODULES}
@@ -1444,6 +1836,63 @@ HINT_TIERS.update({
          ("Exact command", "64 − 57 = 7. The flag is the hop count in the form <code>FLAG{NN_hops}</code>.")],
 })
 
+HINT_TIERS.update({
+    54: [("Nudge", "Each group of three is one digit: read=4, write=2, execute=1, added up. Do owner, then group, then other."),
+         ("Method", "Skip the leading type char. <code>rwx</code>=4+2+1=7, <code>r-x</code>=4+0+1=5, <code>---</code>=0. Three digits in that order."),
+         ("Exact command", "<code>stat -c '%a' deploy.sh</code> would print it. <code>rwxr-x---</code> = 7,5,0 → mode 750.")],
+    55: [("Nudge", "Normal execute shows as <code>x</code>. Look for the one owner-execute slot that shows a letter instead."),
+         ("Method", "Scan the owner triad of each line for an <code>s</code> where <code>x</code> would be. That file is SUID; take its name."),
+         ("Exact command", "<code>find /usr/bin -perm -4000</code> would list it — here it's the <code>-rwsr-xr-x</code> line, <code>passwd</code>.")],
+    56: [("Nudge", "The list is already sorted by %CPU, descending. Look at the top rows and the %CPU column."),
+         ("Method", "Find the row near 100% CPU and read its PID (the second column)."),
+         ("Exact command", "<code>ps aux --sort=-%cpu | head</code> — the 98.7% row is PID 2291.")],
+    57: [("Nudge", "Match the last field, the login shell, and pin it to the end of the line so a home dir doesn't false-match."),
+         ("Method", "Count the lines whose shell is exactly <code>/bin/bash</code>. Anchor with <code>$</code>."),
+         ("Exact command", "<code>grep -c '/bin/bash$' /etc/passwd</code> → 5 (root, j.okafor, m.reyes, backup, l.novak).")],
+    58: [("Nudge", "The fields are colon-separated. You want the third one on the <code>m.reyes</code> line — mind the empty comment field."),
+         ("Method", "Split on <code>:</code>, select the row for m.reyes, print field 3."),
+         ("Exact command", "<code>awk -F: '$1==\"m.reyes\"{print $3}' /etc/passwd</code> → 1012 (not the GID 1003).")],
+    59: [("Nudge", "Find the row whose Local Address:Port is <code>0.0.0.0:8080</code>, then read the <code>pid=</code> inside its Process column."),
+         ("Method", "The process field is <code>users:((\"name\",pid=N,fd=..))</code>. Take N from the 8080 row."),
+         ("Exact command", "<code>ss -tlnp 'sport = :8080'</code> — the python3 listener on 0.0.0.0:8080 is pid 1180.")],
+    60: [("Nudge", "The entry labels itself — look at the Event ID field, and note 'Audit Failure' means a failed logon."),
+         ("Method", "Read the Event ID value directly; a failed logon is its own fixed ID."),
+         ("Exact command", "The <code>Event ID: 4625</code> line — failed logon. (4624 is success.)")],
+    61: [("Nudge", "A 4624 carries a Logon Type that says how they got in. RDP has a specific number."),
+         ("Method", "Read the <code>Logon Type</code> field on the event. Remote Desktop = type 10."),
+         ("Exact command", "The <code>Logon Type: 10</code> line — remote interactive (RDP).")],
+    62: [("Nudge", "Three entries point at normal install paths; one points into AppData with a system-sounding, slightly-off name."),
+         ("Method", "Find the value whose target is a user-writable AppData path and a lookalike binary, then take its value name (left column)."),
+         ("Exact command", "<code>svch0st.exe</code> in <code>AppData\\Roaming</code> is the odd one — its value name is <code>SysUpdate</code>.")],
+    63: [("Nudge", "Scan the password-policy lines for the one about length, and read its number."),
+         ("Method", "Find 'Minimum password length' and take the character count."),
+         ("Exact command", "<code>net accounts</code> would show it — the policy sets 14 characters.")],
+    64: [("Nudge", "Two members are expected (the built-in Administrator and a named <code>-adm</code> account). The third doesn't belong."),
+         ("Method", "Pick the member that is a service account (<code>svc-*</code>), then write its name with the hyphen as an underscore."),
+         ("Exact command", "<code>Get-ADGroupMember \"Domain Admins\"</code> — the outlier is <code>svc-backup</code> → <code>svc_backup</code>.")],
+    65: [("Nudge", "Nothing was read and nothing went offline — the data was changed. Which property is about data being accurate and unaltered?"),
+         ("Method", "Tampering with data (not stealing, not denying access) attacks integrity."),
+         ("Exact command", "Altered balances = an integrity attack → <code>FLAG{cia_integrity}</code>.")],
+    66: [("Nudge", "The login succeeded, so proving identity worked. The block happened when checking whether the role was allowed."),
+         ("Method", "A 403 after a successful login is an authorization failure, not an authentication one."),
+         ("Exact command", "Logged in but refused at /admin → authorization failed → <code>FLAG{failed_authorization}</code>.")],
+    67: [("Nudge", "Encrypting with someone's public key, opened only by their private key, needs two different keys. Which family is that?"),
+         ("Method", "A public/private key pair is the asymmetric family; RSA is listed there."),
+         ("Exact command", "RSA uses a key pair → asymmetric → <code>FLAG{rsa_is_asymmetric}</code>.")],
+    68: [("Nudge", "Which single message carries something signed by a CA that proves the server is who it claims to be?"),
+         ("Method", "Identity is proven by the server's certificate (step 3), not the Hellos or key exchange."),
+         ("Exact command", "The <code>Certificate</code> message proves identity → <code>FLAG{server_certificate}</code>.")],
+    69: [("Nudge", "Count the hex characters in the digest, then match the length to the table."),
+         ("Method", "The digest is 64 hex characters. The table maps 64 hex to SHA-256."),
+         ("Exact command", "<code>echo -n &lt;hash&gt; | wc -c</code> → 64 → SHA-256 → <code>FLAG{sha256_64_hex}</code>.")],
+    70: [("Nudge", "There's no key and no way back to the input — you can only hash a guess and compare. What's that property called?"),
+         ("Method", "A process that goes forward only and can't be reversed is 'one-way'. Join the two words with a hyphen."),
+         ("Exact command", "Hashing is one-way (no key, no inverse) → <code>FLAG{hash_is_one-way}</code>.")],
+    71: [("Nudge", "The appliance sat in the traffic path and dropped the packet before it arrived. Only one of the two can do that."),
+         ("Method", "An out-of-band IDS can only alert; an inline device that drops packets is an IPS."),
+         ("Exact command", "Inline + dropped the packet = IPS → <code>FLAG{inline_block_ips}</code>.")],
+})
+
 TAKEAWAYS.update({
     33: "Network is the floor of the range, broadcast is the ceiling. Everything between is yours to assign.",
     34: "Always subtract two. The network and broadcast addresses are real and can't be hosts.",
@@ -1469,6 +1918,27 @@ TAKEAWAYS.update({
     51: "Routers pick the most specific route, not the first. Longest prefix wins, and /0 (the default) only wins when nothing else matches.",
     52: "Equal routes? Lowest metric wins — but only after administrative distance (trust in the source) is compared first.",
     53: "Routers decrement TTL by one per hop. Start default minus arrival TTL = hops — the same trick traceroute runs on purpose.",
+})
+
+TAKEAWAYS.update({
+    54: "r=4, w=2, x=1, three groups, three digits. Reading a mode at a glance is a core Linux literacy.",
+    55: "An s where x should be means SUID — the program runs as its owner. SUID-root is the first stop in Linux privesc.",
+    56: "ps/top sort by CPU; the PID is your handle. Identify via /proc/<pid>/exe before you kill it.",
+    57: "grep -c counts matching lines — anchor the pattern ($) so you count the field you mean, not a stray substring.",
+    58: "awk -F splits on a delimiter and prints the field you want. UID 0 is root whatever the name says.",
+    59: "ss -tlnp maps a listening port to its owning PID. A public listener (0.0.0.0) owned by an odd process is a lead.",
+    60: "4625 = failed logon, 4624 = success. Many 4625s then a 4624 for one account is a successful brute force.",
+    61: "A 4624's Logon Type says how: 3 network, 10 RDP. A service account with a type-10 logon is stolen-credential behaviour.",
+    62: "Run keys launch at logon — the #1 persistence spot. A system-sounding binary in AppData is the tell.",
+    63: "gpresult shows the policy actually enforced. Confirm what's set, not what someone thinks is set.",
+    64: "Domain Admins should be a tiny, named list. A service account in it is near-total compromise — enumerate it first.",
+    65: "Steal = confidentiality, tamper = integrity, take down = availability. Name the property to frame the risk.",
+    66: "AuthN proves who; AuthZ decides what you may do. 401 = log in, 403 = logged in but not allowed. Most access bugs are AuthZ.",
+    67: "Symmetric = one shared key (fast, bulk); asymmetric = a key pair (exchange + signatures). Real systems use both.",
+    68: "The TLS certificate is what proves the server's identity — signed by a CA your client trusts. Don't click past a bad one.",
+    69: "Count the hex: 32 MD5, 40 SHA-1, 64 SHA-256. And MD5/SHA-1 are broken — don't trust them for security.",
+    70: "Hashing is one-way: no key, no reverse. You don't decrypt a hash, you guess against it — so salt and use a slow algorithm.",
+    71: "IDS watches a copy and alerts; IPS sits inline and can drop. Detection is the same — placement decides whether you can stop it.",
 })
 
 
