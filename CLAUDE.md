@@ -31,7 +31,7 @@ BERACTF/
 ├── CLAUDE.md                 # This file
 ├── static/                   # Self-hosted JetBrains Mono (woff2) + fonts.css + OFL.txt
 ├── docs/                     # Help material shown on the /docs tab — drop files in here
-├── games/                    # Self-contained HTML learning games for the /games tab (e.g. dockpunch.html)
+├── games/                    # Self-contained HTML learning games for the /games tab (e.g. keymaster.html)
 ├── theme_ctfs/               # Self-contained HTML theme CTFs for the /theme-ctfs tab (alpha-fox-zero.html, night-ledger.html)
 ├── docs_src/                 # HTML+CSS sources for the quick-reference PDFs (regenerate, don't re-author)
 │   ├── Beginner's Guide to Cyber & CTFs.pdf
@@ -245,16 +245,11 @@ HTML from the repo's `games/` directory (`GAMES_DIR`) via `send_from_directory`,
 404ing on an unknown slug. **To add a game: drop its HTML in `games/` and append a
 dict to `LEARNING_GAMES`** — no template or route change.
 
-First game is **DOCKPUNCH** (`games/dockpunch.html`) — an interactive, searchable,
-click-to-copy Docker/K8s/networking/security CLI cheat sheet. The source arrived
-with a `fonts.googleapis.com` `@import`; it was **replaced with `@font-face` rules
-pointing at the self-hosted `/static/fonts/JetBrainsMono-*.woff2`** so the page
-honours the site's no-third-party-fonts policy (Space Grotesk falls back to the
-system sans stack). Keep that when updating the file — don't reintroduce a remote
-font. The card also shows the `docker build … && docker run` one-liner for the full
-DOCKPUNCH container, which lives outside this repo.
+(DOCKPUNCH, the original Docker/K8s cheat-sheet game, was **removed on 2026-12-03**
+at the user's request — registry entry and `games/dockpunch.html` both deleted;
+restore it from git history if it's ever wanted back.)
 
-Second game is **KEYMASTER** (`games/keymaster.html`) — a retro-terminal keyboard-command
+The game is **KEYMASTER** (`games/keymaster.html`) — a retro-terminal keyboard-command
 trainer: bash/readline line editing, VS Code, Windows, plus typing Splunk SPL and
 CrowdStrike Falcon RTR, as flashcard key-caps, scenario missions and XP/ranks, with
 progress in `localStorage`. Fully self-contained (no network calls). Its source arrived

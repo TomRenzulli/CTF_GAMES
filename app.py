@@ -1544,16 +1544,6 @@ GAMES_DIR = os.path.join(APP_DIR, "games")
 # student runs locally. Add a game by dropping its HTML in games/ and appending here.
 LEARNING_GAMES = [
     {
-        "slug": "dockpunch",
-        "title": "DOCKPUNCH 🥊",
-        "tagline": "One container. Every tool. Zero excuses.",
-        "blurb": "A searchable, click-to-copy cheat sheet for Docker, Kubernetes, "
-                 "networking and security CLIs. Hit <kbd>/</kbd> to search, "
-                 "<kbd>Esc</kbd> to clear, and click any command to copy it.",
-        "file": "dockpunch.html",
-        "run": "docker build -t dockpunch . && docker run -it dockpunch",
-    },
-    {
         "slug": "keymaster",
         "title": "KEYMASTER ⌨",
         "tagline": "Keyboard command trainer — bash, VS Code, Windows, Splunk, Falcon.",
