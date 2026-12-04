@@ -1454,73 +1454,73 @@ CHALLENGES += [
 # to "foundations" (the original 20).
 MODULES = [
     {
-        "slug": "foundations", "name": "CTF Foundations", "icon": "🎓",
+        "slug": "foundations", "name": "CTF Foundations", "icon": "🎓", "section": "Fundamentals",
         "level": "Start here",
         "blurb": "Encoding, recon, file analysis, crypto, web, auth and injection. "
                  "Builds the vocabulary every other track assumes.",
     },
     {
-        "slug": "network", "name": "Network Traffic Analysis", "icon": "🌐",
+        "slug": "network", "name": "Network Traffic Analysis", "icon": "🌐", "section": "Blue Team",
         "level": "Core skill",
         "blurb": "Read real packet captures in Wireshark: harvest cleartext credentials, "
                  "reassemble TCP streams, decode DNS exfiltration, read a port scan.",
     },
     {
-        "slug": "logs", "name": "Log Analysis & Detection", "icon": "📊",
+        "slug": "logs", "name": "Log Analysis & Detection", "icon": "📊", "section": "Blue Team",
         "level": "Defensive",
         "blurb": "The blue-team track. Find the one success in a brute force, the 200 among "
                  "the 404s, impossible travel, and evidence an attacker tried to destroy.",
     },
     {
-        "slug": "phishing", "name": "Phishing & Email Forensics", "icon": "📧",
+        "slug": "phishing", "name": "Phishing & Email Forensics", "icon": "📧", "section": "Blue Team",
         "level": "Defensive",
         "blurb": "Triage real .eml files: trace Received hops to the true origin, read "
                  "SPF/DKIM/DMARC, unmask deceptive links, decode attachments safely.",
     },
     {
-        "slug": "networking", "name": "Networking 101", "icon": "🔌",
+        "slug": "networking", "name": "Networking 101", "icon": "🔌", "section": "Networking",
         "level": "Start here",
         "blurb": "The vocabulary the other tracks assume: subnets and broadcast, "
                  "CIDR host math, public vs private addresses, well-known ports, "
                  "routing tables and how a name becomes an IP.",
     },
     {
-        "slug": "troubleshooting", "name": "Troubleshooting 101", "icon": "🔧",
+        "slug": "troubleshooting", "name": "Troubleshooting 101", "icon": "🔧", "section": "Networking",
         "level": "Core skill",
         "blurb": "Diagnose a broken network from real command output: dead links, "
                  "DNS vs connectivity, wrong masks, missing default routes, IP "
                  "conflicts and traffic silently dropped at a firewall.",
     },
     {
-        "slug": "protocols", "name": "Protocols & Ports", "icon": "📡",
+        "slug": "protocols", "name": "Protocols & Ports", "icon": "📡", "section": "Networking",
         "level": "Core skill",
         "blurb": "What actually moves the data: the OSI layers, the TCP three-way "
                  "handshake, TCP vs UDP vs ICMP, the DHCP (DORA) lease, and naming a "
                  "protocol from its well-known port. All data is inline — no downloads.",
     },
     {
-        "slug": "routing", "name": "Routing & Delivery", "icon": "🧭",
+        "slug": "routing", "name": "Routing & Delivery", "icon": "🧭", "section": "Networking",
         "level": "Core skill",
         "blurb": "How a packet picks its path: static vs learned routes, longest-prefix "
                  "match, breaking a tie by metric, and reading hop count from a packet's "
                  "TTL. Picks up where the default gateway leaves off. Data inline.",
     },
     {
-        "slug": "linux", "name": "Linux Essentials", "icon": "🐧",
+        "slug": "linux", "name": "Linux Essentials", "icon": "🐧", "section": "Fundamentals",
         "level": "Core skill",
         "blurb": "Live on the command line: rwx permissions and the SUID bit, reading "
                  "ps/top for a runaway process, counting with grep, pulling a field with "
                  "awk, and mapping a listening port to its PID with ss. Data inline.",
     },
     {
-        "slug": "windows", "name": "Windows & Active Directory", "icon": "🪟",
+        "slug": "windows", "name": "Windows & Active Directory", "icon": "🪟", "section": "Fundamentals",
         "level": "Core skill",
         "blurb": "The Windows side: Security event IDs and logon types in Event Viewer, "
                  "Run-key persistence in the Registry, a Group Policy password setting, "
                  "and privileged-group membership in Active Directory. Data inline.",
     },
     {
-        "slug": "security", "name": "Security Fundamentals", "icon": "🔐",
+        "slug": "security", "name": "Security Fundamentals", "icon": "🔐", "section": "Fundamentals",
         "level": "Start here",
         "blurb": "The concepts the whole field rests on: the CIA triad, authentication "
                  "vs authorization, symmetric vs asymmetric crypto, the TLS handshake, "
@@ -1528,6 +1528,7 @@ MODULES = [
     },
 ]
 MODULE_BY_SLUG = {m["slug"]: m for m in MODULES}
+SECTION_ORDER = ["Fundamentals", "Networking", "Blue Team"]
 DEFAULT_MODULE = "foundations"
 
 # Documents served by the /docs tab (also used for per-challenge further reading).
@@ -2385,6 +2386,18 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
 }
 .progress-bar { height: 8px; background: var(--neon); border-radius: 4px; transition: width 0.5s ease; }
 .stats { font-size: 0.78rem; color: var(--dim); }
+.track-section {
+  max-width: 1100px;
+  margin: 2rem auto 0;
+  padding: 0 2rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--neon2);
+  border-bottom: 1px solid var(--border);
+}
+.track-section + .tracks { padding-top: 1.2rem; }
 .tracks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
@@ -2449,8 +2462,10 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
 </div>
 {% endif %}
 
+{% for sec in sections %}
+<h2 class="track-section">{{ sec }}</h2>
 <div class="tracks">
-{% for m in modules %}
+{% for m in modules if m.section == sec %}
   <a class="track {% if m.solved == m.count and m.count %}done{% endif %}" href="/module/{{ m.slug }}">
     <div class="track-top">
       <span class="track-icon">{{ m.icon }}</span>
@@ -2466,6 +2481,7 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
   </a>
 {% endfor %}
 </div>
+{% endfor %}
 </main>
 </body></html>
 """
@@ -3324,7 +3340,7 @@ def index():
     flash = request.args.get("flash", "")
     error = request.args.get("error", "")
     return render_template_string(INDEX_PAGE,
-        modules=module_progress(), pct=pct,
+        modules=module_progress(), sections=SECTION_ORDER, pct=pct,
         flash=flash, error=error, **header_ctx("challenges"))
 
 

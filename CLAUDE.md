@@ -403,18 +403,25 @@ them against `DOCS_DIR` at import and drops any that don't exist, so renaming a 
 removes the link instead of producing a dead one.
 
 ### Tracks / modules
-`MODULES` is the ordered track list (slug, name, icon, level, blurb); `MODULE_BY_SLUG`
-indexes it. Every challenge carries `module`, and `_prepare_challenges()` defaults
-anything missing one to `DEFAULT_MODULE` (`"foundations"`), so the original 20 needed
-no edits. `module_progress()` builds the index's per-track counts/points/percent and
-`module_neighbours()` gives prev/next **within a track** — challenge navigation no
-longer assumes `id ± 1`.
+`MODULES` is the ordered track list (slug, name, icon, level, blurb, **section**);
+`MODULE_BY_SLUG` indexes it. Every challenge carries `module`, and
+`_prepare_challenges()` defaults anything missing one to `DEFAULT_MODULE`
+(`"foundations"`), so the original 20 needed no edits. `module_progress()` builds the
+index's per-track counts/points/percent and `module_neighbours()` gives prev/next
+**within a track** — challenge navigation no longer assumes `id ± 1`.
+
+**Sections:** each module has a `section` (`"Fundamentals"` | `"Networking"` |
+`"Blue Team"`); `SECTION_ORDER` sets the heading order on `/`. `INDEX_PAGE` loops
+`SECTION_ORDER` and renders a `.track-section` heading plus a `.tracks` grid of the
+modules whose `section` matches (`{% for m in modules if m.section == sec %}`). Tiles
+appear in `MODULES` order within their section.
 
 Routes: `/` is the track picker (`INDEX_PAGE`), `/module/<slug>` is one track's grid
 (`MODULE_PAGE`, which is the old index page). An unknown slug redirects to `/`.
 
-**Adding a track:** append to `MODULES`, set `module` on the new challenges. The
-category rows inside a track are derived from that track's challenges only.
+**Adding a track:** append to `MODULES` (include a `section`), set `module` on the new
+challenges. If the section is new, add it to `SECTION_ORDER`. The category rows inside a
+track are derived from that track's challenges only.
 
 ### Challenge artifacts
 `challenge_files/generate.py` builds every artifact at Docker build time, including
