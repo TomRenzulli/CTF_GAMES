@@ -1536,25 +1536,32 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DOCS_DIR = os.path.join(APP_DIR, "docs")
 # Challenge artifacts (captures, logs, .eml files) generated at build time.
 FILES_DIR = os.path.join(APP_DIR, "challenge_files")
-# Self-contained learning games (static HTML pages) served on the Learning Games tab.
-GAMES_DIR = os.path.join(APP_DIR, "games")
-
-# Learning Games registry — one dict per game. `file` is served from GAMES_DIR at
-# /games/<slug>; `run` (optional) is a one-liner shown on the card for anything the
-# student runs locally. Add a game by dropping its HTML in games/ and appending here.
-LEARNING_GAMES = [
-    {
-        "slug": "keymaster",
-        "title": "KEYMASTER ⌨",
-        "tagline": "Keyboard command trainer — bash, VS Code, Windows, Splunk, Falcon.",
-        "blurb": "A retro-terminal drill for the shortcuts and commands that make you "
-                 "fast: bash/readline line editing, VS Code, Windows, plus typing "
-                 "Splunk SPL and CrowdStrike Falcon RTR. Flashcard key-caps, scenario "
-                 "missions, ranks and XP — progress saved in your browser.",
-        "file": "keymaster.html",
-    },
+# Links tab — a curated list of external resources shown on the /links tab.
+# Each entry: `title`, `url`, optional `description`, optional `category` (groups the
+# link under a heading; uncategorised links fall under DEFAULT_LINK_CATEGORY). Add a
+# link by appending a dict here — no template or route change.
+LINKS = [
 ]
-GAMES_BY_SLUG = {g["slug"]: g for g in LEARNING_GAMES}
+
+# Category display order on the Links page. Categories not listed here follow in
+# first-appearance order. Links with no `category` go under DEFAULT_LINK_CATEGORY.
+DEFAULT_LINK_CATEGORY = "Resources"
+LINK_CATEGORY_ORDER = []
+
+
+def grouped_links():
+    """[(category, [link, ...]), ...] — LINK_CATEGORY_ORDER first, then first-seen order."""
+    order = []
+    groups = {}
+    for link in LINKS:
+        cat = link.get("category") or DEFAULT_LINK_CATEGORY
+        if cat not in groups:
+            groups[cat] = []
+            order.append(cat)
+        groups[cat].append(link)
+    ordered = [c for c in LINK_CATEGORY_ORDER if c in groups]
+    ordered += [c for c in order if c not in LINK_CATEGORY_ORDER]
+    return [(c, groups[c]) for c in ordered]
 
 # Theme CTFs — self-contained, story-driven CTF pages served on the Theme CTFs tab.
 # Each is one standalone HTML file in THEME_CTFS_DIR, served at /theme-ctfs/<slug>.
@@ -2330,7 +2337,7 @@ SITE_HEADER = """
   <nav>
     <a href="/"{% if active == 'challenges' %} aria-current="page"{% endif %}>Challenges</a>
     <a href="/docs"{% if active == 'docs' %} aria-current="page"{% endif %}>Documents</a>
-    <a href="/games"{% if active == 'games' %} aria-current="page"{% endif %}>Learning Games</a>
+    <a href="/links"{% if active == 'links' %} aria-current="page"{% endif %}>Links</a>
     <a href="/theme-ctfs"{% if active == 'theme-ctfs' %} aria-current="page"{% endif %}>Theme CTFs</a>
     {% if active == 'instructor' %}<a href="/instructor" aria-current="page">Instructor</a>{% endif %}
   </nav>
@@ -3018,26 +3025,29 @@ DOCS_PAGE = """<!DOCTYPE html><html lang="en">
 </body></html>
 """
 
-GAMES_PAGE = """<!DOCTYPE html><html lang="en">
+LINKS_PAGE = """<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Learning Games · Cyber Training Academy</title>
+<title>Links · Cyber Training Academy</title>
 """ + FAVICON_LINK + """
 <style>
 """ + BASE_STYLE + """
 .wrap { max-width: 760px; margin: 0 auto; padding: 2rem; }
 .page-title { font-size:1.5rem; font-weight:700; color:var(--neon); margin-bottom:0.3rem; }
 .page-sub { color:var(--dim); font-size:0.85rem; margin-bottom:1.5rem; }
-.game-card {
-  background:var(--surface); border:1px solid var(--border); border-radius:6px;
-  padding:1rem 1.2rem; margin-bottom:0.9rem;
+.link-group {
+  color:var(--neon2); font-size:0.95rem; font-weight:700; letter-spacing:0.04em;
+  margin:1.6rem 0 0.7rem;
 }
-.game-head { display:flex; align-items:baseline; gap:0.8rem; flex-wrap:wrap; }
-.game-title { color:var(--text); font-size:1.1rem; font-weight:700; }
-.game-tag { color:var(--neon2); font-size:0.8rem; }
-.game-blurb { color:var(--dim); font-size:0.88rem; margin:0.6rem 0 0.9rem; }
-.game-run { color:var(--dim); font-size:0.8rem; margin-top:0.7rem; }
-.game-run code { color:var(--neon2); }
+.link-group:first-of-type { margin-top:0; }
+.link-row {
+  display:flex; align-items:baseline; gap:0.8rem; flex-wrap:wrap;
+  background:var(--surface); border:1px solid var(--border); border-radius:6px;
+  padding:0.8rem 1rem; margin-bottom:0.6rem;
+}
+.link-name { color:var(--text); font-weight:700; }
+.link-row .btn-link { margin-left:auto; }
+.link-desc { color:var(--dim); font-size:0.85rem; flex-basis:100%; margin-top:0.2rem; }
 .empty { color:var(--dim); font-size:0.85rem; }
 </style>
 </head>
@@ -3045,20 +3055,19 @@ GAMES_PAGE = """<!DOCTYPE html><html lang="en">
 """ + SITE_HEADER + """
 <main id="main-content">
 <div class="wrap">
-  <h1 class="page-title">Learning Games</h1>
-  <div class="page-sub">Hands-on, play-in-the-browser tools for drilling real skills.</div>
-  {% for g in games %}
-  <div class="game-card">
-    <div class="game-head">
-      <span class="game-title">{{ g.title }}</span>
-      {% if g.tagline %}<span class="game-tag">{{ g.tagline }}</span>{% endif %}
-    </div>
-    <div class="game-blurb">{{ g.blurb|safe }}</div>
-    <a class="btn-link" href="/games/{{ g.slug|urlencode }}" target="_blank" rel="noopener">Play →</a>
-    {% if g.run %}<div class="game-run">Run the full container locally: <code>{{ g.run }}</code></div>{% endif %}
+  <h1 class="page-title">Links</h1>
+  <div class="page-sub">Curated external resources — tools, references and practice sites. Each opens in a new tab.</div>
+  {% for category, links in groups %}
+  {% if show_headings %}<div class="link-group">{{ category }}</div>{% endif %}
+  {% for l in links %}
+  <div class="link-row">
+    <span class="link-name">{{ l.title }}</span>
+    <a class="btn-link" href="{{ l.url }}" target="_blank" rel="noopener noreferrer">Open →</a>
+    {% if l.description %}<span class="link-desc">{{ l.description }}</span>{% endif %}
   </div>
+  {% endfor %}
   {% else %}
-  <p class="empty">No games yet.</p>
+  <p class="empty">No links yet.</p>
   {% endfor %}
 </div>
 </main>
@@ -3454,17 +3463,15 @@ def doc_file(filename):
     return send_from_directory(DOCS_DIR, filename)
 
 
-@app.route("/games")
-def games():
-    return render_template_string(GAMES_PAGE, games=LEARNING_GAMES, **header_ctx("games"))
-
-
-@app.route("/games/<slug>")
-def game(slug):
-    g = GAMES_BY_SLUG.get(slug)
-    if not g:
-        return "Game not found", 404
-    return send_from_directory(GAMES_DIR, g["file"])
+@app.route("/links")
+def links():
+    groups = grouped_links()
+    show_headings = len(groups) > 1 or (
+        len(groups) == 1 and groups[0][0] != DEFAULT_LINK_CATEGORY
+    )
+    return render_template_string(
+        LINKS_PAGE, groups=groups, show_headings=show_headings, **header_ctx("links")
+    )
 
 
 @app.route("/theme-ctfs")

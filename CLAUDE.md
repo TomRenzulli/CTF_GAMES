@@ -31,7 +31,6 @@ BERACTF/
 ├── CLAUDE.md                 # This file
 ├── static/                   # Self-hosted JetBrains Mono (woff2) + fonts.css + OFL.txt
 ├── docs/                     # Help material shown on the /docs tab — drop files in here
-├── games/                    # Self-contained HTML learning games for the /games tab (e.g. keymaster.html)
 ├── theme_ctfs/               # Self-contained HTML theme CTFs for the /theme-ctfs tab (alpha-fox-zero.html, night-ledger.html)
 ├── docs_src/                 # HTML+CSS sources for the quick-reference PDFs (regenerate, don't re-author)
 │   ├── Beginner's Guide to Cyber & CTFs.pdf
@@ -237,29 +236,24 @@ serves it via `send_from_directory`. Titles are derived from the filename (under
 hyphens become spaces). **To add help material, commit a file into `docs/` and redeploy** —
 no code change needed. The nav link appears in all four page headers.
 
-### Learning Games tab (`/games`)
-A nav tab sitting **between Documents and Instructor**. `/games` renders `GAMES_PAGE`
-from the `LEARNING_GAMES` registry (a list of dicts: `slug`, `title`, `tagline`,
-`blurb`, `file`, optional `run`); `/games/<slug>` serves that game's self-contained
-HTML from the repo's `games/` directory (`GAMES_DIR`) via `send_from_directory`,
-404ing on an unknown slug. **To add a game: drop its HTML in `games/` and append a
-dict to `LEARNING_GAMES`** — no template or route change.
+### Links tab (`/links`)
+A nav tab sitting **between Documents and Theme CTFs**. `/links` renders `LINKS_PAGE`
+from the `LINKS` registry (a list of dicts: `title`, `url`, optional `description`,
+optional `category`). `grouped_links()` buckets entries by `category` (uncategorised →
+`DEFAULT_LINK_CATEGORY`, `"Resources"`), ordering categories by `LINK_CATEGORY_ORDER`
+first and then first-appearance. The route hides the category heading when there's a
+single, default-category group (so a flat list renders cleanly). Links open in a new
+tab with `rel="noopener noreferrer"`. **To add a link: append a dict to `LINKS`** — no
+template or route change. The registry ships empty (the page shows a "No links yet."
+empty state) until links are provided.
 
-(DOCKPUNCH, the original Docker/K8s cheat-sheet game, was **removed on 2026-12-03**
-at the user's request — registry entry and `games/dockpunch.html` both deleted;
-restore it from git history if it's ever wanted back.)
-
-The game is **KEYMASTER** (`games/keymaster.html`) — a retro-terminal keyboard-command
-trainer: bash/readline line editing, VS Code, Windows, plus typing Splunk SPL and
-CrowdStrike Falcon RTR, as flashcard key-caps, scenario missions and XP/ranks, with
-progress in `localStorage`. Fully self-contained (no network calls). Its source arrived
-with a Google Fonts `<link>` (IBM Plex Mono + VT323); it was **replaced with `@font-face`
-rules pointing at the self-hosted `/static/fonts/JetBrainsMono-*.woff2`** (the `--mono`
-var prefers JetBrains Mono), and the retro `--display` font (VT323) falls back to
-`Courier New`/monospace. Don't reintroduce a remote font.
+(The **Learning Games tab** — `/games`, the `LEARNING_GAMES` registry, `GAMES_PAGE`, the
+`games/` directory and the KEYMASTER/DOCKPUNCH games — was **removed on 2026-12-06** at
+the user's request and replaced by this Links tab. Recover any of it from git history if
+it's ever wanted back.)
 
 ### Theme CTFs tab (`/theme-ctfs`)
-A nav tab sitting **between Learning Games and Instructor**. `/theme-ctfs` renders
+A nav tab sitting **between Links and Instructor**. `/theme-ctfs` renders
 `THEME_CTFS_PAGE` from the `THEME_CTFS` registry (dicts: `slug`, `title`, `tagline`,
 `blurb`, `file`); `/theme-ctfs/<slug>` serves that CTF's self-contained HTML from the
 repo's `theme_ctfs/` directory (`THEME_CTFS_DIR`) via `send_from_directory`, 404ing on
