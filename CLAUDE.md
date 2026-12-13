@@ -302,6 +302,33 @@ deliberate decoy, not a flag. The puzzle data was machine-generated and every fl
 verified solvable from the page's own evidence; the answer key is **not** in the repo.
 Challenge content is fictional and uses `contoso.com` / `plant.local` only.
 
+Fourth theme CTF is **Brass Mask** (`theme_ctfs/brass-mask.html`) — a crate-digging
+mystery in 9 comic panels (`DOOM{...}` flags, 1,900 pts, no clock): an estate sale turns up
+the records and lost four-track tape of a masked MC who answered to six names and signed
+none; each panel names him a little further. Panels: `crate`/`aliases`/`allcaps`/`runout`/
+`fourtrack`/`sampleflip`/`bootleg`/`ghostwriter`/`unmask`, covering Base64, exact-anagram
+matching, capitalisation-as-bitstream stego, base36, WAV LSB audio forensics,
+tempo-and-key correlation (33⅓ spun at 45), EAN-13 check digits, acrostic stylometry
+and a chained final. Same engine as the others: client-side SHA-256 grading against the
+embedded `D.hashes`, progress in `localStorage` key `bm-state`, system fonts only.
+
+**On the theme.** It is an original story in the masked-MC tradition, deliberately built to
+carry no third-party IP: invented artist, aliases, labels, records and sellers, and every
+line of verse written for this exercise. **Do not add** the name MF DOOM (or Madvillain,
+Viktor Vaughn, King Geedorah, Metal Fingers), the Gladiator-derived mask, any real lyric,
+or any real album art — the homage lives in the wordplay mechanics, which are not
+ownable. `DOOM{}` is the flag prefix only; the CTF's name is Brass Mask. If the site ever
+goes public or commercial, change that prefix first.
+
+The `allcaps` panel carries its payload in the **case of the letters** — do not run a
+formatter, spellchecker or sentence-case fixer over that string, and do not "fix" the
+typing. The `fourtrack` panel embeds a ~31 KB base64 WAV with the payload in the LSBs of
+its 16-bit samples; **don't reflow or re-encode it**. `DOOM{side_a_take_one}` on the
+cassette label is a deliberate decoy, not a flag. Puzzle data was machine-generated, then
+re-solved independently (9/9), with answer uniqueness checked explicitly: one exact
+anagram, one BPM-and-key match, one failing check digit, one unsigned verse. Answer key is
+**not** in the repo.
+
 ### Header
 The brand text in the top-left is an `<a href="/">` (`.brand` class) — the home button.
 Each template carries its own copy of the header markup, so a header change means editing

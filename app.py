@@ -1602,6 +1602,18 @@ THEME_CTFS = [
                  "<b>CW{...}</b> flags, 1,800 points, progress saved in your browser.",
         "file": "carrier-wave.html",
     },
+    {
+        "slug": "brass-mask",
+        "title": "Brass Mask",
+        "tagline": "Nine panels. Six names. One of them is his.",
+        "blurb": "A crate-digging mystery told in comic panels &mdash; an estate sale "
+                 "turns up the records, invoices and lost four-track tape of a masked MC "
+                 "who answered to six names and signed none. Base64, anagrams, "
+                 "capitalisation stego, base36, WAV audio forensics, tempo-and-key "
+                 "correlation, barcode check digits and stylometry. "
+                 "<b>DOOM{...}</b> flags, 1,900 points, progress saved in your browser.",
+        "file": "brass-mask.html",
+    },
 ]
 THEME_CTFS_BY_SLUG = {t["slug"]: t for t in THEME_CTFS}
 
