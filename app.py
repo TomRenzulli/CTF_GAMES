@@ -1591,6 +1591,17 @@ THEME_CTFS = [
                  "<b>NL{...}</b> flags, 1,750 points, progress saved in your browser.",
         "file": "night-ledger.html",
     },
+    {
+        "slug": "carrier-wave",
+        "title": "Protocol: Carrier Wave",
+        "tagline": "Nine SIM cards. One tone at midnight. Take them off the air.",
+        "blurb": "A doomsday-signal thriller in nine sites &mdash; a free SIM card in every "
+                 "pocket and a tone that switches off restraint. Hex and Base32, DNS "
+                 "tunnelling, Vigen&egrave;re, password cracking, zero-width stego, XOR "
+                 "reversing and impossible-travel analysis, against a 2-hour clock. "
+                 "<b>CW{...}</b> flags, 1,800 points, progress saved in your browser.",
+        "file": "carrier-wave.html",
+    },
 ]
 THEME_CTFS_BY_SLUG = {t["slug"]: t for t in THEME_CTFS}
 

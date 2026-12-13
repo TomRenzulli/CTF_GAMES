@@ -285,6 +285,23 @@ against a 90-minute clock. Boxes: `lobby`/`chatter`/`portal`/`hash`/`still`/`rev
 trips an in-page "silent alarm"; it's a decoy, not a real flag. Google Fonts `<link>`s
 were stripped here too (system-font fallback); do not reintroduce a remote font.
 
+Third theme CTF is **Protocol: Carrier Wave** (`theme_ctfs/carrier-wave.html`) — a
+doomsday-signal thriller in 9 sites (`CW{...}` flags, 1,800 pts) against a 2-hour clock:
+a philanthropist's free SIM cards all play a tone at midnight, and each site is a link in
+the broadcast chain you take off the air. Sites: `tailor`/`simcard`/`uplink`/`roster`/
+`keycard`/`invite`/`implant`/`summit`/`killswitch`, covering hex, Base32, DNS tunnelling,
+Vigenère known-plaintext, unsalted-SHA-256 cracking, zero-width-Unicode stego,
+repeating-key XOR reversing, impossible-travel timeline analysis and a chained final.
+Same engine as the others: flags graded client-side against the embedded `D.hashes`
+(`.trim().toLowerCase()` → SHA-256), progress in `localStorage` key `cw-state`,
+system fonts only. The `invite` site hides a 256-character zero-width payload
+(`U+200B`/`U+200C`) inside the invitation — **preserve those characters exactly when
+editing the file** (they are stored as `\u200b`/`\u200c` escapes in the embedded JSON).
+`CW{nice_try_operator}` in the resolver log's `honeypot.plant.local` TXT record is a
+deliberate decoy, not a flag. The puzzle data was machine-generated and every flag was
+verified solvable from the page's own evidence; the answer key is **not** in the repo.
+Challenge content is fictional and uses `contoso.com` / `plant.local` only.
+
 ### Header
 The brand text in the top-left is an `<a href="/">` (`.brand` class) — the home button.
 Each template carries its own copy of the header markup, so a header change means editing

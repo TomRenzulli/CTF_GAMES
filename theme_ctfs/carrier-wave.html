@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol: Carrier Wave</title>
+    <!-- fonts: self-hosted / system fallback (no third-party font requests) -->
+<style>
+/* VOICE: a bespoke tailor's back room turned signals-intelligence cell, counting down to midnight.
+   IDEA: nine free SIM cards, each one a site in the broadcast chain you take off the air.
+   PICTURE: a 3x3 tray of SIM cards with gold contact pads, red carrier lights going dark.
+   COLOUR and TYPE: midnight indigo field, bone white, tailor's gold, carrier magenta; engraved serif title, system sans, mono evidence.
+   LAYOUT: indigo band with title, countdown and the SIM tray; then the open dossier for one site in a calm column. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f3ef,#0a0d18);--panel:light-dark(#ffffff,#111626);--ink:light-dark(#141829,#e8ebf2);--muted:light-dark(#5a6076,#9aa2b8);
+--line:light-dark(#d8d5cd,#262d42);--indigo:light-dark(#1b2141,#141a33);--gold:#c9a24a;--red:light-dark(#c42060,#ff5c97);--ok:light-dark(#157a52,#5fe0ad);
+--simink:light-dark(#1a1f33,#f0f2f8);--simsub:light-dark(#434a63,#b7bfd4);--sim1:light-dark(#eceaf2,#3b4260);--sim2:light-dark(#c0bccb,#232a44);--well:light-dark(#f1efe9,#0d1222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--indigo);color:#f3f1e8}
+h1{font:700 clamp(34px,6vw,52px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:.01em;margin:0;text-wrap:balance}
+h2{font:700 clamp(26px,4vw,36px)/1.1 Georgia,"Times New Roman",serif;margin:0;text-wrap:balance}
+.lede{max-width:62ch;margin:12px 0 0;color:#dfe1ea}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 40px;align-items:center}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:24px}
+.stat b{display:block;font:600 28px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;color:#fff}
+.stat span{font-size:13px;color:#c2c8dc}
+.stat.clock b{color:#ffd37a}
+.tray{background:#070a14;border:6px solid var(--gold);border-radius:6px;padding:8px}
+.tray svg{display:block;width:100%;height:auto}
+.sim{cursor:pointer}.sim:focus{outline:none}.sim:focus-visible .face{stroke:var(--gold);stroke-width:7}
+.sim text{font-family:system-ui,sans-serif;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{font:500 14px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid #e7e4da;background:transparent;color:#f3f1e8;cursor:pointer}
+.chip[aria-current=true]{background:#f3f1e8;color:var(--indigo)}
+.chip.done::after{content:" \2713"}
+main{background:var(--panel)}
+.col{max-width:880px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:14px;margin:8px 0 18px}
+.meta b{color:var(--ink);font-weight:600}
+.story{font-size:17px;max-width:68ch}
+.task{border-left:4px solid var(--gold);padding:4px 0 4px 14px;margin:18px 0;max-width:68ch}
+pre,.scroll{overflow-x:auto}
+pre{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--well);border:1px solid var(--line);padding:14px;margin:0;white-space:pre}
+pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}pre.tall{max-height:400px;overflow:auto}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.ev{margin:20px 0}.ev h3{font-size:15px;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td.n{font-family:ui-monospace,Menlo,monospace;white-space:nowrap}td.r{text-align:right;font-family:ui-monospace,Menlo,monospace}
+.memo{background:var(--well);border:1px solid var(--line);padding:14px 16px;max-width:68ch}
+button.b{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:4px;cursor:pointer}
+button.g{background:transparent;color:var(--ink)}button.s{min-height:36px;padding:0 12px;font-size:13px}
+button:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:16px ui-monospace,Menlo,monospace;min-height:44px;padding:0 12px;border:2px solid var(--ink);background:var(--well);color:var(--ink);border-radius:4px;width:100%}
+.flag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:22px}
+.msg{min-height:24px;margin:8px 0 0;font-weight:500}.msg.ok{color:var(--ok)}.msg.no{color:var(--red)}
+.hint{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hintbox{background:var(--well);border:1px dashed var(--muted);padding:10px 14px;margin-top:10px}
+.lesson{margin-top:16px;padding:12px 14px;background:color-mix(in srgb,var(--ok) 12%,transparent);border-left:4px solid var(--ok)}
+footer{color:var(--muted);font-size:14px}footer p{max-width:72ch}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+@media(max-width:600px){.flag{grid-template-columns:1fr}table{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.carrier{animation:blink 1.2s steps(2,start) infinite}@keyframes blink{to{opacity:.25}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Protocol: Carrier Wave</h1>
+   <p class="lede">A philanthropist gave the world a free SIM card. At midnight every one of them
+   plays a tone that switches off the part of a person that says <i>stop</i>. Nine sites carry that
+   tone. Take them off the air, one at a time, and you can reach the hand on the switch.</p>
+   <div class="stats">
+    <div class="stat clock"><b id="sClock">--:--:--</b><span>until the tone</span></div>
+    <div class="stat"><b><span id="sPts">0</span>/<span id="sMax">0</span></b><span>points</span></div>
+    <div class="stat"><b id="sBox">0/9</b><span>sites dark</span></div>
+   </div>
+   <div class="chips" id="chips" role="tablist" aria-label="Sites"></div>
+  </div>
+  <div class="tray"><svg id="tray" viewBox="0 0 612 520" role="group" aria-label="Tray of nine SIM cards, one per site"></svg></div>
+ </div>
+</header>
+<main class="band"><div class="wrap col" id="file"></div></main>
+<footer class="band"><div class="wrap">
+ <p><b>How this works.</b> Nine sites, each a self-contained challenge. Flags look like
+ <code>CW{...}</code> and are graded in your browser &mdash; nothing is sent anywhere. Progress is
+ saved in this browser only; clearing site data resets it. Hints cost points. A hint you reveal
+ stays revealed.</p>
+ <p>Everything here is fictional: the foundation, the guests, the domains
+ (<code>contoso.com</code>, <code>plant.local</code>) and the addresses. Techniques are real,
+ and belong only on systems you are authorised to test.</p>
+ <div class="bar">
+  <button class="b g s" id="reset">Reset my progress</button>
+  <button class="b g s" id="themeBtn">Toggle light/dark</button>
+ </div>
+</div></footer>
+<script>
+/* ---------- data ---------- */
+const D = {"tailor": "54 6f 20 74 68 65 20 6f 70 65 72 61 74 6f 72 20 72 65 61 64 69 6e 67 20 74 68 65 20 6d 65 61 73 75 72 65 6d 65 6e 74 73 3a 20 74 68 65 20 63 6c 69 65 6e 74 20 77 61 73 20 66 69 74 74 65 64 20 66 6f 72 20 74 68 65 20 6c 61 73 74 20 74 69 6d 65 20 6f 6e 0a 74 68 65 20 6e 69 6e 74 68 2e 20 48 65 20 77 61 6c 6b 65 64 20 6f 75 74 20 77 69 74 68 20 61 20 66 72 65 65 20 53 49 4d 20 63 61 72 64 20 69 6e 20 68 69 73 20 62 72 65 61 73 74 20 70 6f 63 6b 65 74 20 61 6e 64 20 61 20 73 6d 69 6c 65 2e 0a 57 68 65 6e 20 74 68 65 20 63 61 72 72 69 65 72 20 77 61 76 65 20 67 6f 65 73 20 6c 69 76 65 2c 20 74 68 65 20 73 75 69 74 20 77 69 6c 6c 20 6e 6f 74 20 68 65 6c 70 20 68 69 6d 2e 0a 46 4c 41 47 3a 20 43 57 7b 6d 65 61 73 75 72 65 64 5f 66 6f 72 5f 74 68 65 5f 6c 61 73 74 5f 74 69 6d 65 7d", "simcard": "J5KECICQKJHVMSKTJFHU4SKOI4QE2RKTKNAUORJAFUWSAU2JJUQEEQKUINECANBUFVBQUQLQOBWGK5BAKNEUOTSBJQXEGQKQEBUW443UMFWGYZLEEBZWS3DFNZ2GY6JOEBJXKYTTMNZGSYTFOIQGS4ZANZSXMZLSEBRGS3DMMVSCYIDCMVRWC5LTMUQHI2DFBJZXKYTTMNZGSYTFOIQGS4ZANZXXIIDUNBSSAY3VON2G63LFOIXCATTPORUGS3THEBUXGIDHNF3GK3RAMF3WC6JAMZXXEIDGOJSWKLQKIZGECRZ2EBBVO63GOJSWKX3TNFWV63TFOZSXEX3GOJSWK7I=", "uplink": "2026-12-09 11:40:08  10.14.7.20  query A    intranet.plant.local  -> 198.51.100.9\n2026-12-09 11:40:42  10.14.7.21  query TXT  s09-6e6e656c5f746f6f7d.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:40:50  10.14.7.22  query A    updates.contoso.com  -> 198.51.100.9\n2026-12-09 11:41:18  10.14.7.23  query A    badge.plant.local  -> 192.0.2.10\n2026-12-09 11:41:25  10.14.7.24  query TXT  s06-4d4f554e5441494e2e20.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:41:56  10.14.7.25  query TXT  s00-52454c41592030372041.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:42:06  10.14.7.26  query A    telemetry.contoso.com  -> 192.0.2.11\n2026-12-09 11:42:07  10.14.7.27  query A    badge.plant.local  -> 198.51.100.9\n2026-12-09 11:42:56  10.14.7.28  query TXT  s04-54204d49444e49474854.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:43:08  10.14.7.29  query AAAA ntp.plant.local  -> 192.0.2.10\n2026-12-09 11:43:21  10.14.7.30  query A    mail.contoso.com  -> 198.51.100.9\n2026-12-09 11:43:26  10.14.7.31  query A    pkg.contoso.com  -> 192.0.2.10\n2026-12-09 11:43:47  10.14.7.32  query AAAA sso.contoso.com  -> 198.51.100.9\n2026-12-09 11:43:49  10.14.7.33  query TXT  s02-49455220574156452047.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:44:02  10.14.7.34  query TXT  s07-464c41473a2043577b64.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:44:09  10.14.7.35  query A    hvac.plant.local  -> 192.0.2.10\n2026-12-09 11:44:11  10.14.7.36  query A    wpad.plant.local  -> 192.0.2.10\n2026-12-09 11:44:20  10.14.7.37  query TXT  s03-4f4553204c4956452041.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:44:45  10.14.7.38  query A    telemetry.contoso.com  -> 198.51.100.9\n2026-12-09 11:44:46  10.14.7.39  query A    print-2.plant.local  -> 198.51.100.9\n2026-12-09 11:44:48  10.14.7.40  query A    dc01.plant.local  -> 198.51.100.9\n2026-12-09 11:45:18  10.14.7.41  query TXT  s05-2046524f4d2054484520.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:45:41  10.14.7.42  query A    wpad.plant.local  -> 192.0.2.11\n2026-12-09 11:45:51  10.14.7.43  query TXT  s01-524d45442e2043415252.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:45:57  10.14.7.44  query AAAA ocsp.contoso.com  -> 192.0.2.10\n2026-12-09 11:46:16  10.14.7.45  query A    fs01.plant.local  -> 198.51.100.9\n2026-12-09 11:46:19  10.14.7.46  query A    fs01.plant.local  -> 198.51.100.9\n2026-12-09 11:44:02  10.14.7.31  query TXT  honeypot.plant.local  -> TXT \"CW{nice_try_operator}\"\n2026-12-09 11:46:36  10.14.7.47  query TXT  s08-6e735f69735f615f7475.beacon.plant.local  -> 198.51.100.77\n2026-12-09 11:46:47  10.14.7.48  query A    cdn.contoso.com  -> 198.51.100.9\n2026-12-09 11:46:53  10.14.7.49  query A    cam07.plant.local  -> 198.51.100.9\n2026-12-09 11:47:18  10.14.7.50  query A    crl.contoso.com  -> 192.0.2.10\n2026-12-09 11:47:34  10.14.7.51  query A    sip.contoso.com  -> 192.0.2.11\n2026-12-09 11:47:42  10.14.7.52  query A    intranet.plant.local  -> 192.0.2.10\n2026-12-09 11:48:13  10.14.7.53  query A    telemetry.contoso.com  -> 192.0.2.10\n2026-12-09 11:48:28  10.14.7.54  query A    crl.contoso.com  -> 192.0.2.10\n2026-12-09 11:48:32  10.14.7.55  query AAAA ocsp.contoso.com  -> 192.0.2.11\n2026-12-09 11:48:45  10.14.7.56  query A    pkg.contoso.com  -> 198.51.100.9\n2026-12-09 11:48:45  10.14.7.57  query A    vpn.contoso.com  -> 198.51.100.9\n2026-12-09 11:48:58  10.14.7.58  query A    intranet.plant.local  -> 192.0.2.10\n2026-12-09 11:49:00  10.14.7.59  query AAAA dc01.plant.local  -> 192.0.2.11\n2026-12-09 11:49:06  10.14.7.20  query A    ocsp.contoso.com  -> 198.51.100.9\n2026-12-09 11:49:52  10.14.7.21  query A    backup.plant.local  -> 192.0.2.10\n2026-12-09 11:50:01  10.14.7.22  query AAAA sso.contoso.com  -> 198.51.100.9\n2026-12-09 11:50:09  10.14.7.23  query A    ntp.plant.local  -> 192.0.2.10\n2026-12-09 11:50:17  10.14.7.24  query AAAA crl.contoso.com  -> 192.0.2.11\n2026-12-09 11:50:28  10.14.7.25  query AAAA cdn.contoso.com  -> 192.0.2.10\n2026-12-09 11:51:42  10.14.7.26  query A    wpad.plant.local  -> 192.0.2.10\n2026-12-09 11:51:52  10.14.7.27  query AAAA cam07.plant.local  -> 192.0.2.11\n2026-12-09 11:51:59  10.14.7.28  query A    pkg.contoso.com  -> 192.0.2.11\n2026-12-09 11:52:32  10.14.7.29  query AAAA print-2.plant.local  -> 192.0.2.11\n2026-12-09 11:52:44  10.14.7.30  query AAAA mail.contoso.com  -> 192.0.2.10\n2026-12-09 11:53:17  10.14.7.31  query AAAA ntp.plant.local  -> 192.0.2.10\n2026-12-09 11:53:20  10.14.7.32  query A    dc01.plant.local  -> 192.0.2.11\n2026-12-09 11:54:38  10.14.7.33  query A    backup.plant.local  -> 198.51.100.9", "roster": {"target": "UHVGPIIZSCI VBIJW DPWI PW WLFHP IOI TKGZIC DIRU LOI XTTCDFA FTOMEG LOI THV RQV DMAS RFW ZLEG ALV WGUI", "others": ["UHVGPIIZSCI GLPRB KLZTU GFQXPVBZ PFFC", "UHVGPIIZSCI HLGFQV ZIPS LFOVZ YCAMC GSDR"]}, "keycard": {"words": ["ascot", "atelier", "barathea", "barrel", "basted", "basting", "batiste", "bespoke", "birdseye", "bobbin", "bowler", "bowtie", "braces", "breast", "brogue", "brolly", "button", "buttonhole", "buttonstance", "cambric", "canvas", "cashmere", "chalk", "chalkstripe", "chambray", "change", "chukka", "collar", "corduroy", "covert", "cravat", "cuff", "cuffbutton", "cufflink", "dart", "derby", "domette", "fedora", "finished", "fitting", "flannel", "flap", "forward", "french", "gabardine", "galosh", "gauntlet", "grosgrain", "gusset", "haircloth", "hem", "herringbone", "holster", "homburg", "houndstooth", "inseam", "interlining", "lapel", "lapelpin", "lining", "loafer", "loden", "melton", "merino", "milanese", "mohair", "moleskin", "monkstrap", "monocle", "nailhead", "needle", "oilcloth", "outseam", "oxford", "padding", "panel", "pattern", "petersham", "pinstripe", "placket", "pleat", "pocket", "poplin", "pressing", "quarters", "raglan", "sartor", "satchel", "seam", "selvedge", "serge", "shantung", "shaping", "sharkskin", "shears", "shoulder", "shoulderpad", "signet", "skirt", "sleeve", "sleevehead", "spectacle", "stitch", "surgeon", "thimble", "thread", "ticket", "tiepin", "trouser", "turnup", "tussah", "tweed", "twill", "ulster", "umbrella", "vent", "vicuna", "waistcoat", "watchpocket", "waxcotton", "welt", "whipcord", "windowpane", "worsted", "yoke"], "accounts": [["signal_admin", "Carrier Wave console", "97c14fc95ee14d5c12e169b8a27930e80413b05c7dea085ee33a8ed98164f1f2"], ["relay_ops", "Relay 07 operator", "c829db95ef67ea48b5315dc2842178851e57c2c3ae86c3f84bf57fae094d94fc"], ["gala_desk", "Guest list terminal", "aca6ff3627c929233c0ca8fbc18ddf6837eb19b117c08f4d0002ccb0172b35af"], ["implant_qa", "Implant bench", "c2db813d8b3ad6cd11181e4f8f2957082487a9f3cc33de23ff1d9e0abf6ee073"], ["cam_review", "Camera archive", "e3b6026ffa5d13c4bd5ac8763627e92dffac1f1bd026d4bfff7e2b7dbf99ba94"]]}, "invite": "THE CARRIER WAVE FOUNDATION\nrequests the pleasure of your company\n\nat a private dinner on the ninth of December, nineteen hundred hours, in the\nsummit house above the cloud line. Black tie. \u200b\u200c\u200b\u200b\u200b\u200b\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200c\u200b\u200c\u200b\u200b\u200b\u200b\u200c\u200c\u200b\u200c\u200b\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200b\u200b\u200b\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200b\u200b\u200b\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200b\u200b\u200b\u200c\u200c\u200b\u200c\u200b\u200b\u200b\u200b\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200b\u200c\u200c\u200b\u200b\u200b\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200b\u200b\u200b\u200c\u200c\u200c\u200b\u200c\u200b\u200b\u200b\u200c\u200c\u200b\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200cNo telephones will be\nrequired; one has been provided for you, with our compliments, and it is already\nin your pocket.\n\n              -- The Shepherd", "implant": "1f08031c041c02651519171f010401156524656b62706a72180006020a111e0c0370061e171600700c1b5c283c34206876213c222833383173252b263f2973332420242c36226526392b3670777c626538183f58392b0c242a3c337f73342c2137273f35653b382d3a322c263f2a3d7c6520372c203565333122213536213f2a3d70313d762832284f3d202021222c36331a243f37366c65001800021e0001144f3c3931366a65263e20733928223a243d2465333a363c703727263126222021762a3d70263d3b28323e217c76213c702b3d22653735283d76313b393672392b7323313330237d5a031e1702697006052d3d3c221a3b251a3d3f310d332b30223c22222c3c3e38", "summit": {"jets": {"G-0417": "Lord Ashgrove (guest 12)", "G-1182": "Dr Renata Vass (guest 03)", "G-2056": "The Hon. P. Kettlewell (guest 19)", "G-3390": "Mme Odile Franc (guest 07)", "G-4721": "Mr Yusuf Baran (guest 21)", "G-5508": "Ms Hanne Dahl (guest 15)"}, "travel": [["Summit Pad (mountain)", "Vesper Field", 95], ["Summit Pad (mountain)", "Northolt Strip", 140], ["Summit Pad (mountain)", "Cape Marina", 410], ["Summit Pad (mountain)", "Lake Hangar", 180], ["Summit Pad (mountain)", "Dune Airstrip", 265], ["Vesper Field", "Northolt Strip", 70], ["Vesper Field", "Cape Marina", 380], ["Vesper Field", "Lake Hangar", 120], ["Northolt Strip", "Cape Marina", 430], ["Northolt Strip", "Lake Hangar", 150], ["Cape Marina", "Dune Airstrip", 210], ["Lake Hangar", "Dune Airstrip", 300]], "log": [["06:05", "G-3390", "Cape Marina", "departed"], ["07:40", "G-4721", "Dune Airstrip", "departed"], ["08:12", "G-1182", "Vesper Field", "departed"], ["08:30", "G-2056", "Northolt Strip", "departed"], ["08:55", "G-0417", "Northolt Strip", "departed"], ["09:20", "G-5508", "Lake Hangar", "departed"], ["09:36", "G-0417", "Summit Pad (mountain)", "arrived"], ["09:49", "G-1182", "Summit Pad (mountain)", "arrived"], ["10:55", "G-2056", "Summit Pad (mountain)", "arrived"], ["11:02", "G-0417", "Northolt Strip", "departed"], ["12:10", "G-4721", "Summit Pad (mountain)", "arrived"], ["12:25", "G-5508", "Summit Pad (mountain)", "arrived"], ["12:58", "G-3390", "Summit Pad (mountain)", "arrived"], ["13:30", "G-0417", "Summit Pad (mountain)", "arrived"], ["14:05", "G-1182", "Summit Pad (mountain)", "departed"], ["15:48", "G-1182", "Vesper Field", "arrived"]]}, "sealed": "e9b190d34b806d90176802ac54d1dedf63d781ef923511a421a3368f1f1f03f03747b71cf1f4aed2108267dcf3cce6e8612920ff67a9e30fe02c65f1033eb2c1cda78899c5e66413c70cfbb503364dc729f990678e14286066cc00cb94c48684e0075c13463b8f3cdace3958206a3d040bcae450808a18b093d8b3f08b3a0ce04fedbdb82a6e78f59814f9ef9383a2fac0463943d2440cb3f0e10b4d0a0896be01c46de5193ba64885fa547e682bc62406b2c10eb1f77275246b37bdbbe3c818abd99635af6a78b08b509645ae22d9882c7e847c7e11fa6b69b3747d1c08c7e40c6cdd02d87d7ebb32b8f989834439f7b31465de5f96d1d593fb86e778f2876b9188fe3ddcb554c2328afa06a86e314de919e2273010daaa2e0b9c92cc29399492c575eb2d76922800935675889566c2e84fdeb1114d05dda36470329aa15721e9113e8aac5c0c8a595634c615a5e04d750a645f232f8124f1fb", "hashes": {"tailor": "b0b425ca2d4a5c81823846dad38d100a0c31537df29b959a29b13c204caa5a3e", "simcard": "884bd61aa55818c1fb4dae856583917e1e47778fd0b7c2411f0c46d12f607a86", "uplink": "250d3ae0dcc6d3a2bb2fde191b154236a26b8bd67bd60b23f0dd68b5255e1b1a", "roster": "213628785e7f926b5daaba593ce8f96e916e1e83e3925f772aee91d3a40bfac0", "keycard": "2c16572abad58832193b5bd1599ab900a42b19d6bf5ec14034a8965d741b57bf", "invite": "719fe12259b48645d0e63dfdeb457c91cebfda5f5f9ed0ea4b15430c57b6af9a", "implant": "ec37d57483bb6a8066f32b2fbecd1a3aab3b26f6d8c1ee1658986df2832e272a", "summit": "1f94e43520ed22de086d0d142a60c40fd3e83f4a509be93a9fc5e9f50c9ed0d1", "killswitch": "8a0bd1d9cff198a253d244f792b2038dff346d46b9f1d9d6e9d174476793a13f"}};
+
+/* ---------- sha256 (pure JS) ---------- */
+const K=[],HI=[];{let p=2,c=0;const isP=n=>{for(let i=2;i*i<=n;i++)if(n%i==0)return false;return true};
+while(c<64){if(isP(p)){if(c<8)HI.push((Math.pow(p,1/2)*4294967296)|0);K.push((Math.pow(p,1/3)*4294967296)|0);c++}p++}}
+const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+function sha256(bytes){
+  const l=bytes.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(bytes);m[l]=0x80;
+  const dv=new DataView(m.buffer);dv.setUint32(n-4,(l*8)>>>0);dv.setUint32(n-8,Math.floor(l/536870912));
+  const h=HI.slice(),w=new Int32Array(64);
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rr(a,7)^rr(a,18)^(a>>>3))+w[i-7]+(rr(b,17)^rr(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,k]=h;
+    for(let i=0;i<64;i++){
+      const t1=(k+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      k=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+    h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+k)|0}
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v>>>0));return out}
+const te=new TextEncoder(),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
+const H=s=>hex(sha256(te.encode(s)));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BAIT='cw{nice_try_operator}';
+
+/* ---------- sites ---------- */
+const R=[
+ {id:'tailor',room:'Fitting Room',cat:'Warm-up',pts:50,hc:5,
+  story:'The tailor’s order book is open on the cutting table. One docket is not a suit order at all — it is a message, printed in neat two-character groups, left for whoever came looking.',
+  task:'Read the docket.',
+  hint:'Two-character groups using only 0-9 and a-f are bytes written in hexadecimal. Decode them to text.',
+  lesson:'Hex is just another way to write bytes. Recognising encodings on sight — hex, Base64, Base32 — saves hours of guessing.'},
+ {id:'simcard',room:'SIM Depot',cat:'Encoding',pts:150,hc:30,
+  story:'Crates of free SIM cards, ready to ship. The provisioning server’s outbox holds the silent over-the-air message that installs the applet, stored as one long run of uppercase letters and digits ending in padding.',
+  task:'Decode the over-the-air message.',
+  hint:'Uppercase A-Z and 2-7 with "=" padding is Base32, not Base64. CyberChef, `base32 -d`, or Python’s base64.b32decode.',
+  lesson:'Attackers pick encodings that survive text channels. If you only ever try Base64, half the payloads you meet will look like noise.'},
+ {id:'uplink',room:'Relay Shed',cat:'Network forensics',pts:200,hc:40,
+  story:'The relay shed on the ridge has no internet route out — only DNS, because DNS always gets out. The resolver kept a log of everything it was asked for in the twenty minutes before dusk.',
+  task:'Reassemble what the relay said to its controller.',
+  hint:'Ignore the ordinary lookups. The interesting queries are long labels under beacon.plant.local shaped `sNN-<hex>`. Sort by the NN index, strip it, concatenate the hex and decode it as text.',
+  lesson:'DNS tunnelling hides data in names nobody reads. Log and baseline DNS, alert on absurdly long labels and on single clients making hundreds of unique queries to one domain.'},
+ {id:'roster',room:'Cipher Room',cat:'Crypto',pts:200,hc:40,
+  story:'Three message slips from the foundation’s private radio net. A classic polyalphabetic cipher, and one classic mistake: every slip opens with the same word.',
+  task:'Recover the key, then read the long slip. Flag: the key, lowercase, inside CW{}.',
+  hint:'It is Vigenère, and every message begins with CARRIERWAVE. Subtract that known plaintext from the first letters of the ciphertext and the key falls out; it repeats, so stop when it does. Only letters advance the key.',
+  lesson:'Known-plaintext attacks break classical ciphers instantly. Predictable openings — greetings, signatures, file magic bytes — are the first thing a cryptanalyst looks for.'},
+ {id:'keycard',room:'Signal Desk',cat:'Password cracking',pts:150,hc:30,
+  story:'A credential table leaked off the console that arms the broadcast. Unsalted SHA-256, and a laminated password policy taped beside the monitor that makes the whole table pointless.',
+  task:'Crack the signal_admin password. Flag: CW{password}.',
+  hint:'The policy says one word from the approved list plus exactly two digits. That is the word count times one hundred candidates — a few thousand. Hash every one and compare.',
+  lesson:'Composition rules shrink the keyspace instead of growing it. Use long passphrases, a slow salted hash (bcrypt, scrypt, Argon2) and MFA.'},
+ {id:'invite',room:'Gala Office',cat:'Steganography',pts:200,hc:40,
+  story:'A dinner invitation, printed and scanned and emailed on. It reads like any other invitation. The file is noticeably larger than its words account for.',
+  task:'Find what is hidden between the letters.',
+  hint:'Copy the invitation text and look at the raw code points. There is a run of zero-width characters: U+200B is a 0 bit, U+200C is a 1 bit, eight bits to a character.',
+  lesson:'Zero-width characters are invisible, survive copy-paste and ride through chat, docs and email. They are used for watermarking leaks as well as for smuggling data.'},
+ {id:'implant',room:'Implant Lab',cat:'Reversing',pts:200,hc:40,
+  story:'A bench technician dumped the firmware blob off one of the implants the chosen guests wear behind the ear. It is not encrypted. Somebody only thinks it is.',
+  task:'Recover the plaintext firmware notes.',
+  hint:'Repeating-key XOR with a short key. You already know the dump begins "IMPLANT FIRMWARE" — XOR that crib against the first bytes to read the key straight off, then XOR the whole blob with it.',
+  lesson:'XOR with a fixed key is obfuscation, not encryption. A crib of known plaintext — a header, a format string, a copyright line — recovers the key instantly.'},
+ {id:'summit',room:'Mountain Pad',cat:'Timeline analysis',pts:200,hc:40,
+  story:'Every guest flew private to the summit house. The pad’s movement log says all of them were where they claimed to be. One tail number was in two places at once.',
+  task:'Find the tail number that cannot have made its own schedule. Flag: CW{tail}, lowercase, e.g. CW{g-0000}.',
+  hint:'For each tail number, pair each departure with the next arrival and compare the gap with the published flight time for that leg. One pair is faster than the aircraft can fly.',
+  lesson:'Impossible-travel detection is the same test for aircraft, door badges and cloud logins: compare consecutive events against the minimum physical time between them.'},
+ {id:'killswitch',room:'Carrier Core',cat:'Final',pts:450,hc:80,
+  story:'The master uplink authority sits sealed on the summit house console. Revoking it needs three things only somebody who worked every site would have.',
+  task:'Unseal the authority with the radio key, the signal_admin password and the cloned tail number, joined with slashes, all lowercase. Then submit the final flag.',
+  hint:'Shape of the seal key: word/word00/g-0000. No CW{} wrappers, no spaces.',
+  lesson:'Case closed. Each finding was the evidence for the next one — that chaining is what real incident response feels like.'}
+];
+const MAX=R.reduce((s,r)=>s+r.pts,0);
+
+/* ---------- state ---------- */
+let S={solved:{},hints:{},start:0};
+try{const v=JSON.parse(localStorage.getItem('cw-state')||'null');if(v&&v.solved)S=Object.assign(S,v)}catch(e){}
+if(!S.start)S.start=Date.now();
+const save=()=>{try{localStorage.setItem('cw-state',JSON.stringify(S))}catch(e){}};save();
+let cur=R.some(r=>r.id===location.hash.slice(1))?location.hash.slice(1):'tailor';
+const score=()=>R.reduce((s,r)=>s+(S.solved[r.id]?r.pts-(S.hints[r.id]?r.hc:0):0),0);
+
+/* ---------- countdown ---------- */
+const clock=document.getElementById('sClock');
+const tick=()=>{if(S.solved.killswitch){clock.textContent='Revoked';return}
+  const left=Math.max(0,120*60*1000-(Date.now()-S.start)),s=Math.floor(left/1000);
+  clock.textContent=left?`${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:'Tone live';};
+tick();setInterval(tick,1000);
+
+/* ---------- tray ---------- */
+const tray=document.getElementById('tray'),chips=document.getElementById('chips');
+function drawTray(){
+  let s=`<defs><linearGradient id="sm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sim1)"/><stop offset="1" stop-color="var(--sim2)"/></linearGradient>
+  <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eacb86"/><stop offset="1" stop-color="#9a7726"/></linearGradient></defs>`;
+  s+=R.map((r,i)=>{const x=12+(i%3)*196,y=10+Math.floor(i/3)*166,done=!!S.solved[r.id],on=r.id===cur,cx=x+90,words=r.room.split(' ');
+    const face=`M${x+26} ${y} H${x+180} a6 6 0 0 1 6 6 V${y+144} a6 6 0 0 1 -6 6 H${x+6} a6 6 0 0 1 -6 -6 V${y+26} Z`;
+    return `<g class="sim" tabindex="0" role="button" data-id="${r.id}" aria-label="${esc(r.room)}, ${esc(r.cat)}, ${r.pts} points${done?', dark':', carrying the tone'}">
+    <path d="${face}" transform="translate(4,6)" fill="#000" opacity=".4"/>
+    <path class="face" d="${face}" fill="url(#sm)" stroke="${on?'var(--gold)':'#05070f'}" stroke-width="${on?7:3}"/>
+    <rect x="${x+14}" y="${y+34}" width="46" height="56" rx="5" fill="url(#gd)" stroke="#5a4517"/>
+    ${[0,1,2].map(k=>`<line x1="${x+14}" y1="${y+34+(k+1)*14}" x2="${x+60}" y2="${y+34+(k+1)*14}" stroke="#6b5420" stroke-width="2"/>`).join('')}
+    <line x1="${x+37}" y1="${y+34}" x2="${x+37}" y2="${y+90}" stroke="#6b5420" stroke-width="2"/>
+    <circle class="${done?'':'carrier'}" cx="${x+168}" cy="${y+20}" r="7" fill="${done?'#39d9a0':'#ff2e76'}" stroke="#05070f" stroke-width="2"/>
+    ${words.map((w,k)=>`<text x="${cx+24}" y="${y+58+k*22-(words.length-1)*11}" text-anchor="middle" font-size="19" font-weight="600" style="fill:var(--simink)">${esc(w)}</text>`).join('')}
+    <text x="${cx+24}" y="${y+100}" text-anchor="middle" font-size="14" style="fill:var(--simsub)">${esc(r.cat)}</text>
+    <text x="${cx+24}" y="${y+120}" text-anchor="middle" font-size="14" style="fill:var(--simsub)">${r.pts} pts</text>
+    ${done?`<text x="${cx-10}" y="${y+142}" text-anchor="middle" font-size="17" font-weight="700" style="fill:var(--ok);font-family:Georgia,serif" transform="rotate(-6 ${cx} ${y+136})">OFF AIR</text>`:''}
+    </g>`}).join('');
+  tray.innerHTML=s;
+  chips.innerHTML=R.map(r=>`<button class="chip${S.solved[r.id]?' done':''}" role="tab" data-id="${r.id}" aria-current="${r.id===cur}">${esc(r.room)}</button>`).join('');
+  document.getElementById('sPts').textContent=score();document.getElementById('sMax').textContent=MAX;
+  document.getElementById('sBox').textContent=R.filter(r=>S.solved[r.id]).length+'/9';
+}
+const go=id=>{cur=id;history.replaceState(null,'','#'+id);drawTray();drawFile();document.getElementById('file').scrollIntoView({block:'start',behavior:'smooth'})};
+tray.addEventListener('click',e=>{const g=e.target.closest('.sim');if(g)go(g.dataset.id)});
+tray.addEventListener('keydown',e=>{const g=e.target.closest('.sim');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id)});
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(R.some(r=>r.id===id)&&id!==cur)go(id)});
+
+/* ---------- evidence ---------- */
+const COPY={};
+const copyBtn=(id,label,text)=>{COPY[id]=text;return `<button class="b g s" data-copy="${id}" data-l="${label}">${label}</button>`};
+const ev=(title,body,copy)=>`<div class="ev"><h3><span>${title}</span>${copy||''}</h3>${body}</div>`;
+const jetLog=D.summit.log.map(r=>`${r[0]}  ${r[1]}  ${r[3].padEnd(9)}  ${r[2]}`).join('\n');
+const E={
+ tailor:()=>ev('Order docket 44-C',`<pre class="wrap">${esc(D.tailor)}</pre>`,copyBtn('t','Copy',D.tailor)),
+ simcard:()=>ev('Provisioning outbox, one message',`<pre class="wrap">${esc(D.simcard)}</pre>`,copyBtn('s','Copy',D.simcard))+
+   `<div class="memo"><b>Depot note.</b> Batch 44-C: 1.2 million handsets, zero invoices raised.</div>`,
+ uplink:()=>ev('resolver query log, 11:40 to 12:00',`<pre class="tall">${esc(D.uplink)}</pre>`,copyBtn('u','Copy log',D.uplink)),
+ roster:()=>ev('Slip 3, the long one',`<pre class="wrap">${esc(D.roster.target)}</pre>`,copyBtn('r','Copy',D.roster.target))+
+   ev('Slips 1 and 2',`<pre class="wrap">${esc(D.roster.others.join('\n'))}</pre>`),
+ keycard:()=>`<div class="memo"><b>Password policy, laminated.</b> Every console password must be one word from the Approved Word List, all lowercase, followed by exactly two digits. Simple to remember!</div>`+
+   ev('Leaked credential table (sha256, unsalted)',`<div class="scroll"><table class="stack"><thead><tr><th>Account</th><th>Console</th><th>SHA-256</th></tr></thead><tbody>${D.keycard.accounts.map(a=>`<tr><td class="n">${esc(a[0])}</td><td>${esc(a[1])}</td><td><code>${esc(a[2])}</code></td></tr>`).join('')}</tbody></table></div>`)+
+   ev(`Approved Word List (${D.keycard.words.length} words)`,`<pre class="wrap tall">${esc(D.keycard.words.join('\n'))}</pre>`,copyBtn('w','Copy list',D.keycard.words.join('\n'))),
+ invite:()=>ev('invitation.txt',`<pre class="wrap">${esc(D.invite)}</pre>`,copyBtn('i','Copy invitation',D.invite))+
+   `<p style="font-size:14px;color:var(--muted)">Copy it with the button, not by eye &mdash; the part that matters does not render.</p>`,
+ implant:()=>ev('implant.bin, hex dump',`<pre class="wrap tall">${esc(D.implant.replace(/(.{2})/g,'$1 ').trim())}</pre>`,copyBtn('m','Copy hex',D.implant))+
+   ev('Bench the dump',`<div class="flag" style="margin-top:0"><input id="xin" placeholder="candidate key, e.g. ABCDEF" autocomplete="off" spellcheck="false" aria-label="XOR key"><button class="b g" id="xgo">XOR with key</button></div><p class="msg" id="xmsg"></p><pre class="wrap" id="xout" hidden></pre>`),
+ summit:()=>ev('Tail numbers',`<table class="stack"><thead><tr><th>Tail</th><th>Carrying</th></tr></thead><tbody>${Object.entries(D.summit.jets).map(([k,v])=>`<tr><td class="n">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`)+
+   ev('Published flight times',`<div class="scroll"><table class="stack"><thead><tr><th>From</th><th>To</th><th>Minutes</th></tr></thead><tbody>${D.summit.travel.map(t=>`<tr><td>${esc(t[0])}</td><td>${esc(t[1])}</td><td class="r">${t[2]}</td></tr>`).join('')}</tbody></table></div>`)+
+   ev('Pad movement log, 9 December',`<pre class="tall">${esc(jetLog)}</pre>`,copyBtn('j','Copy log',jetLog)),
+ killswitch:()=>ev('Sealed uplink authority',`<pre class="wrap tall">${esc(D.sealed)}</pre>`,copyBtn('k','Copy',D.sealed))+
+   ev('Unseal it',`<div class="flag" style="margin-top:0"><input id="sealkey" placeholder="key/password/tail" autocomplete="off" spellcheck="false" aria-label="Seal key"><button class="b" id="unseal">Unseal</button></div><p class="msg" id="sealmsg"></p><pre class="wrap" id="sealout" hidden></pre>`)
+};
+
+/* ---------- dossier ---------- */
+const file=document.getElementById('file');
+function drawFile(){
+  const r=R.find(x=>x.id===cur),done=!!S.solved[r.id],hinted=!!S.hints[r.id];
+  file.innerHTML=`<h2>${esc(r.room)}</h2>
+  <div class="meta"><span>Category <b>${esc(r.cat)}</b></span><span>Worth <b>${r.pts} pts</b></span><span>Status <b>${done?'Off air':'Carrying the tone'}</b></span></div>
+  <p class="story">${esc(r.story)}</p><p class="task"><b>Task.</b> ${esc(r.task)}</p>
+  ${E[r.id]()}
+  <form class="flag" id="ff"><input id="fi" placeholder="CW{...}" autocomplete="off" spellcheck="false" aria-label="Flag" ${done?'disabled value="Site off air"':''}><button class="b" ${done?'disabled':''}>Submit flag</button></form>
+  <p class="msg" id="fm"></p>
+  ${done?`<div class="lesson"><b>Debrief.</b> ${esc(r.lesson)}</div>`:''}
+  <div class="hint">${hinted||done?'':`<button class="b g" id="hb">Reveal hint (costs ${r.hc} pts)</button>`}</div>
+  ${hinted?`<div class="hintbox"><b>Hint.</b> ${esc(r.hint)}</div>`:''}`;
+  wire(r);
+}
+function wire(r){
+  document.getElementById('ff').addEventListener('submit',e=>{e.preventDefault();
+    const v=document.getElementById('fi').value.trim().toLowerCase(),m=document.getElementById('fm');if(!v)return;
+    if(H(v)===D.hashes[r.id]){S.solved[r.id]=Date.now();save();tick();drawTray();drawFile();
+      const f=document.getElementById('fm');f.className='msg ok';f.textContent=`Confirmed. ${r.room} is off air.`}
+    else{m.className='msg no';m.textContent=v===BAIT?'That string was bait, planted in a honeypot record. The controller now knows somebody is reading.':'Negative. Not the flag for this site.'}});
+  const hb=document.getElementById('hb');if(hb)hb.addEventListener('click',()=>{S.hints[r.id]=true;save();drawTray();drawFile()});
+  file.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(COPY[b.dataset.copy]);b.textContent='Copied'}catch(e){b.textContent='Copy blocked; select by hand'}
+    setTimeout(()=>b.textContent=b.dataset.l,1600)}));
+  if(r.id==='implant')wireXor();
+  if(r.id==='killswitch')wireFinal();
+}
+function wireXor(){
+  const run=()=>{const k=document.getElementById('xin').value,m=document.getElementById('xmsg'),po=document.getElementById('xout');
+    if(!k){m.className='msg no';m.textContent='Give it a key first.';po.hidden=true;return}
+    const kb=te.encode(k),c=unhex(D.implant),out=new Uint8Array(c.length);
+    for(let i=0;i<c.length;i++)out[i]=c[i]^kb[i%kb.length];
+    const txt=new TextDecoder().decode(out);
+    if(txt.startsWith('IMPLANT FIRMWARE')){m.className='msg ok';m.textContent='Key holds. Dump reads clean.'}
+    else{m.className='msg no';m.textContent='Still noise. Wrong key.'}
+    po.hidden=false;po.textContent=txt};
+  document.getElementById('xgo').addEventListener('click',run);
+  document.getElementById('xin').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+}
+function wireFinal(){
+  const run=()=>{const key=document.getElementById('sealkey').value.trim().toLowerCase(),c=unhex(D.sealed),out=new Uint8Array(c.length);
+    for(let i=0;i<c.length;i+=32){const k=sha256(te.encode(key+'|'+(i/32)));for(let j=0;j<32&&i+j<c.length;j++)out[i+j]=c[i+j]^k[j]}
+    const txt=new TextDecoder().decode(out),m=document.getElementById('sealmsg'),po=document.getElementById('sealout');
+    if(txt.startsWith('CARRIER WAVE')){m.className='msg ok';m.textContent='Authority unsealed. The broadcast group is empty.';po.hidden=false;po.textContent=txt}
+    else{m.className='msg no';m.textContent='Seal holds. Wrong key.';po.hidden=true}};
+  document.getElementById('unseal').addEventListener('click',run);
+  document.getElementById('sealkey').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+}
+
+/* ---------- reset and theme ---------- */
+document.getElementById('reset').addEventListener('click',()=>{
+  if(!confirm('Clear every solved site, hint and the countdown in this browser?'))return;
+  S={solved:{},hints:{},start:Date.now()};save();tick();drawTray();drawFile()});
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement,now=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.dataset.theme=now==='dark'?'light':'dark'});
+
+drawTray();drawFile();
+</script>
+</body>
+</html>
