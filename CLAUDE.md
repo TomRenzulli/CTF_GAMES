@@ -252,6 +252,39 @@ empty state) until links are provided.
 the user's request and replaced by this Links tab. Recover any of it from git history if
 it's ever wanted back.)
 
+### Two kinds of track: study guides vs the CTF track (reworked 2026-12-13)
+`MODULES` entries carry an optional `"kind": "ctf"`. **Only `foundations` has it.**
+Everything else is a **study guide**: the same material, re-ordered to read as a
+reference chapter, with an *ungraded* self-check instead of a scored flag.
+
+- `CTF_MODULES` / `GUIDE_MODULES`, `CTF_SLUGS` / `GUIDE_SLUGS` and `is_guide(challenge)`
+  derive from that one key. `CTF_CHALLENGES` (20, 2,575 pts) and `GUIDE_TOPICS` (51)
+  split `CHALLENGES`.
+- **Scoring is CTF-only.** `TOTAL_POINTS` and `TOTAL_CHALLENGES` count the CTF track
+  alone, and `get_score()` sums only `CTF_CHALLENGES`, so guide topics cannot inflate
+  the header chip or the progress bar. `topics_reviewed()` counts guide topics done.
+  The header chip reads `Guides read: n/51 | CTF: n/2575 pts`.
+- **`/` is the study-guide library** (nav label **Study Guides**), listing
+  `GUIDE_MODULES` only, grouped by the sections that still have a guide in them.
+  Track cards show topics reviewed, never points.
+- **`/challenge/<cid>` renders `GUIDE_PAGE` or `CHALLENGE_PAGE`** depending on
+  `is_guide(c)`. Routes were deliberately **not** renamed — the URL still says
+  `/challenge/`, the UI says Topic. Changing it would break bookmarks for no gain.
+- `GUIDE_PAGE` is **built from `CHALLENGE_PAGE`'s head** (`CHALLENGE_PAGE.split(_MAIN)`)
+  so both pages share one stylesheet. **Edit the shared CSS in `CHALLENGE_PAGE` only.**
+  Its order is: concept (`notes`, open) → worked example (`story`) → working it through
+  (`hints`) → ungraded check → further reading.
+- **On a guide topic the `FLAG{}` wrapper is optional** — the route accepts a bare
+  answer via `flag_inner()`. The CTF track still demands the exact format.
+- "Show the answer" appears on a guide topic **only after an attempt**, never before,
+  which is the whole point of keeping the self-check. If you edit `GUIDE_PAGE`, do not
+  put `{{ c.flag }}` anywhere outside that block — an earlier draft did and printed
+  every answer on every page.
+- **CTF Foundations now lives on `/theme-ctfs`**, as a registry entry with `"url"` and
+  `"same_tab"` instead of `"file"`. It is *not* a standalone HTML export and cannot be:
+  challenges 18 and 19 are real server-side injection flaws that need live routes.
+  `/theme-ctfs/<slug>` redirects a file-less entry to its `url`.
+
 ### Theme CTFs tab (`/theme-ctfs`)
 A nav tab sitting **between Links and Instructor**. `/theme-ctfs` renders
 `THEME_CTFS_PAGE` from the `THEME_CTFS` registry (dicts: `slug`, `title`, `tagline`,

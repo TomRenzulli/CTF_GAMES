@@ -1455,7 +1455,7 @@ CHALLENGES += [
 MODULES = [
     {
         "slug": "foundations", "name": "CTF Foundations", "icon": "🎓", "section": "Fundamentals",
-        "level": "Start here",
+        "level": "Start here", "kind": "ctf",
         "blurb": "Encoding, recon, file analysis, crypto, web, auth and injection. "
                  "Builds the vocabulary every other track assumes.",
     },
@@ -1528,6 +1528,21 @@ MODULES = [
     },
 ]
 MODULE_BY_SLUG = {m["slug"]: m for m in MODULES}
+
+# Two kinds of track. "ctf" keeps the capture-the-flag format: a hidden flag you
+# go and find, scored in points. Everything else is a *study guide* — the same
+# material, read as a reference chapter, with an ungraded self-check at the end
+# instead of a scored flag. The CTF track is surfaced on /theme-ctfs alongside
+# the standalone theme CTFs; the home page is the study-guide library.
+CTF_MODULES = [m for m in MODULES if m.get("kind") == "ctf"]
+GUIDE_MODULES = [m for m in MODULES if m.get("kind") != "ctf"]
+CTF_SLUGS = {m["slug"] for m in CTF_MODULES}
+GUIDE_SLUGS = {m["slug"] for m in GUIDE_MODULES}
+
+
+def is_guide(challenge):
+    """True for a study-guide topic, False for a scored CTF challenge."""
+    return challenge["module"] in GUIDE_SLUGS
 SECTION_ORDER = ["Fundamentals", "Networking", "Blue Team"]
 DEFAULT_MODULE = "foundations"
 
@@ -1613,6 +1628,21 @@ THEME_CTFS = [
                  "correlation, barcode check digits and stylometry. "
                  "<b>DOOM{...}</b> flags, 1,900 points, progress saved in your browser.",
         "file": "brass-mask.html",
+    },
+    {
+        # Not a standalone file: the CTF Foundations track is server-rendered and
+        # includes two deliberately vulnerable routes (18/19) that need real
+        # endpoints, so it is linked in place rather than exported to one page.
+        "slug": "foundations",
+        "title": "CTF Foundations",
+        "tagline": "Twenty challenges. The vocabulary every other track assumes.",
+        "blurb": "The capture-the-flag track, moved here from the home page &mdash; "
+                 "encoding, recon, file analysis, crypto, web, auth and real "
+                 "injection. Flags are hidden in artifacts and endpoints and you "
+                 "go and find them, scored in points. "
+                 "<b>FLAG{...}</b> flags, 2,575 points, progress saved in your session.",
+        "url": "/module/foundations",
+        "same_tab": True,
     },
 ]
 THEME_CTFS_BY_SLUG = {t["slug"]: t for t in THEME_CTFS}
@@ -2026,17 +2056,21 @@ def module_challenges(slug):
     return [c for c in CHALLENGES if c["module"] == slug]
 
 
-def module_progress():
-    """Per-track progress for the index: counts, points and percent complete."""
+def module_progress(modules=None):
+    """Per-track progress. Study guides measure topics reviewed; the CTF track
+    measures points earned, so each gets the percentage that means something."""
     solved = set(get_solved())
     out = []
-    for m in MODULES:
+    for m in (modules if modules is not None else MODULES):
         chs = module_challenges(m["slug"])
         pts = sum(c["points"] for c in chs)
         got = sum(c["points"] for c in chs if c["id"] in solved)
         done = sum(1 for c in chs if c["id"] in solved)
+        guide = m.get("kind") != "ctf"
+        pct = (round(done / len(chs) * 100) if chs else 0) if guide \
+              else (round(got / pts * 100) if pts else 0)
         out.append({**m, "count": len(chs), "solved": done, "points": pts,
-                    "earned": got, "pct": round(got / pts * 100) if pts else 0})
+                    "earned": got, "pct": pct, "guide": guide})
     return out
 
 
@@ -2060,8 +2094,10 @@ def header_ctx(active, show_stats=True):
         "show_stats": show_stats,
         "score": get_score(),
         "total": TOTAL_POINTS,
-        "solved_count": len(solved),
+        "solved_count": sum(1 for c in CTF_CHALLENGES if c["id"] in set(solved)),
         "total_challenges": TOTAL_CHALLENGES,
+        "topics_done": topics_reviewed(),
+        "total_topics": TOTAL_TOPICS,
     }
 
 
@@ -2088,8 +2124,13 @@ def stats_rows():
 
 
 FLAG_MAP = {c["flag"]: c["id"] for c in CHALLENGES}
-TOTAL_POINTS = sum(c["points"] for c in CHALLENGES)
-TOTAL_CHALLENGES = len(CHALLENGES)
+# Scoring covers the CTF track only. Study-guide topics are reviewed, not scored,
+# so they must not inflate the denominator on the header chip or the progress bar.
+CTF_CHALLENGES = [c for c in CHALLENGES if c["module"] in CTF_SLUGS]
+GUIDE_TOPICS = [c for c in CHALLENGES if c["module"] in GUIDE_SLUGS]
+TOTAL_POINTS = sum(c["points"] for c in CTF_CHALLENGES)
+TOTAL_CHALLENGES = len(CTF_CHALLENGES)
+TOTAL_TOPICS = len(GUIDE_TOPICS)
 
 # First-appearance order of categories, derived so a challenge in a brand-new
 # category can never silently render nowhere (it used to be a hardcoded list).
@@ -2121,8 +2162,14 @@ def mark_solved(flag):
     return False, cid
 
 def get_score():
+    """Points from the CTF track only — guide topics are reviewed, not scored."""
     solved = get_solved()
-    return sum(c["points"] for c in CHALLENGES if c["id"] in solved)
+    return sum(c["points"] for c in CTF_CHALLENGES if c["id"] in solved)
+
+
+def topics_reviewed():
+    solved = set(get_solved())
+    return sum(1 for c in GUIDE_TOPICS if c["id"] in solved)
 
 
 # Characters that ride along on copy-paste from PDFs, terminals and chat apps.
@@ -2353,12 +2400,12 @@ SITE_HEADER = """
   <a href="/" class="brand" title="Home" aria-label="Home"><span class="brand-mark">🛡 CYBER</span><span class="brand-sub">TRAINING ACADEMY</span></a>
   {% if show_stats %}
   <span class="stats-chip">
-    Score: <b>{{ score }}</b>{% if total %} / {{ total }}{% endif %} pts
-    &nbsp;|&nbsp; Solved: <b>{{ solved_count }}</b> / {{ total_challenges }}
+    Guides read: <b>{{ topics_done }}</b> / {{ total_topics }}
+    &nbsp;|&nbsp; CTF: <b>{{ score }}</b>{% if total %} / {{ total }}{% endif %} pts
   </span>
   {% endif %}
   <nav>
-    <a href="/"{% if active == 'challenges' %} aria-current="page"{% endif %}>Challenges</a>
+    <a href="/"{% if active == 'challenges' %} aria-current="page"{% endif %}>Study Guides</a>
     <a href="/docs"{% if active == 'docs' %} aria-current="page"{% endif %}>Documents</a>
     <a href="/links"{% if active == 'links' %} aria-current="page"{% endif %}>Links</a>
     <a href="/theme-ctfs"{% if active == 'theme-ctfs' %} aria-current="page"{% endif %}>Theme CTFs</a>
@@ -2458,6 +2505,8 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
 .track-meta { display: flex; font-size: 0.72rem; color: var(--dim); gap: 0.6rem; }
 .track-meta .done-tick { color: var(--neon); }
 .track-meta .pts { margin-left: auto; color: var(--amber); }
+.hero-note { max-width: 70ch; color: var(--dim); font-size: 0.88rem; margin-top: 0.6rem; }
+.hero-note a { color: var(--neon); }
 </style>
 </head>
 <body>
@@ -2465,10 +2514,14 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
 """ + SITE_HEADER + """
 <main id="main-content">
 <div class="hero">
-  <h1>Training Academy</h1>
-  <p>{{ total_challenges }} CHALLENGES · {{ modules|length }} TRACKS · CYBER CTF CLUB</p>
+  <h1>Study Guides</h1>
+  <p>{{ topics_total }} TOPICS · {{ modules|length }} GUIDES · CYBER CTF CLUB</p>
+  <p class="hero-note">Reference material you can read straight through. Each topic explains the
+  concept, works a real example, then asks you one question to check it landed — no score, no
+  time limit. Looking for flags? The capture-the-flag tracks live on
+  <a href="/theme-ctfs">Theme CTFs</a>.</p>
   <div class="progress-bar-wrap"><div class="progress-bar" style="width:{{ pct }}%"></div></div>
-  <div class="stats">{{ score }} / {{ total }} points &nbsp;·&nbsp; {{ solved_count }} / {{ total_challenges }} solved &nbsp;·&nbsp; {{ pct }}% complete</div>
+  <div class="stats">{{ reviewed }} / {{ topics_total }} topics reviewed &nbsp;·&nbsp; {{ pct }}% complete</div>
 </div>
 
 {% if flash %}
@@ -2495,8 +2548,8 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
     <div class="track-blurb">{{ m.blurb }}</div>
     <div class="track-bar-wrap"><div class="track-bar" style="width:{{ m.pct }}%"></div></div>
     <div class="track-meta">
-      <span>{% if m.solved == m.count and m.count %}<span class="done-tick">✓ complete</span>{% else %}{{ m.solved }} / {{ m.count }} solved{% endif %}</span>
-      <span class="pts">{{ m.points }} pts</span>
+      <span>{% if m.solved == m.count and m.count %}<span class="done-tick">✓ all reviewed</span>{% else %}{{ m.solved }} / {{ m.count }} reviewed{% endif %}</span>
+      <span class="pts">{{ m.count }} topic{{ '' if m.count == 1 else 's' }}</span>
     </div>
   </a>
 {% endfor %}
@@ -2605,11 +2658,11 @@ MODULE_PAGE = """<!DOCTYPE html><html lang="en">
 """ + SITE_HEADER + """
 <main id="main-content">
 <div class="hero">
-  <div class="crumb"><a href="/">← All tracks</a></div>
+  <div class="crumb">{% if module.kind == 'ctf' %}<a href="/theme-ctfs">← Theme CTFs</a>{% else %}<a href="/">← All study guides</a>{% endif %}</div>
   <h1>{{ module.icon }} {{ module.name }}</h1>
   <p>{{ module.blurb }}</p>
   <div class="progress-bar-wrap"><div class="progress-bar" style="width:{{ mod_pct }}%"></div></div>
-  <div class="stats">{{ mod_score }} / {{ mod_points }} points &nbsp;·&nbsp; {{ mod_solved }} / {{ mod_total }} solved &nbsp;·&nbsp; {{ mod_pct }}% complete</div>
+  <div class="stats">{% if module.kind == 'ctf' %}{{ mod_score }} / {{ mod_points }} points &nbsp;·&nbsp; {{ mod_solved }} / {{ mod_total }} solved{% else %}{{ mod_solved }} / {{ mod_total }} topics reviewed{% endif %} &nbsp;·&nbsp; {{ mod_pct }}% complete</div>
 </div>
 
 {% if flash %}
@@ -2631,12 +2684,12 @@ MODULE_PAGE = """<!DOCTYPE html><html lang="en">
   <div class="cat-row">{{ cat }}</div>
   {% for c in cat_challenges %}
   <a class="card {% if c.id in solved %}solved{% endif %}" href="/challenge/{{ c.id }}">
-    {% if c.id in solved %}<span class="solved-badge">✓ SOLVED</span>{% endif %}
-    <div class="card-num">CHALLENGE {{ '%02d'|format(c.id) }}</div>
+    {% if c.id in solved %}<span class="solved-badge">{% if module.kind == 'ctf' %}✓ SOLVED{% else %}✓ REVIEWED{% endif %}</span>{% endif %}
+    <div class="card-num">{% if module.kind == 'ctf' %}CHALLENGE{% else %}TOPIC{% endif %} {{ '%02d'|format(c.id) }}</div>
     <div class="card-title">{{ c.title }}</div>
     <div class="card-meta">
       <span class="cat-badge">{{ c.category }}</span>
-      <span class="pts">{{ c.points }} pts</span>
+      {% if module.kind == 'ctf' %}<span class="pts">{{ c.points }} pts</span>{% endif %}
     </div>
   </a>
   {% endfor %}
@@ -3008,6 +3061,128 @@ function toggleNotes(btn) {
 </body></html>
 """
 
+
+# ── Study-guide topic page ────────────────────────────────────────────────────
+# Same material as a challenge page, re-ordered to read as a reference chapter:
+# concept first, then a worked example, then the reasoning steps, then one
+# ungraded question to check it landed. Built from CHALLENGE_PAGE's head so the
+# two pages share one stylesheet — edit the CSS once, in CHALLENGE_PAGE.
+_MAIN = '<main id="main-content">'
+GUIDE_PAGE = CHALLENGE_PAGE.split(_MAIN)[0] + _MAIN + """
+<style>
+.guide-sec { margin: 2rem 0 0; }
+.guide-h { font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
+           color: var(--neon); border-bottom: 1px solid var(--border);
+           padding-bottom: 0.4rem; margin-bottom: 0.9rem; }
+.guide-lead { color: var(--dim); font-size: 0.88rem; margin: -0.4rem 0 1rem; }
+.concept { background: var(--surface); border: 1px solid var(--border);
+           border-radius: 6px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; }
+.concept-label { color: var(--neon2); font-weight: 700; font-size: 0.92rem;
+                 margin-bottom: 0.35rem; }
+.concept-text { color: var(--text); font-size: 0.92rem; line-height: 1.65; }
+.answer-box { background: rgba(0,255,157,0.06); border: 1px solid var(--border);
+              border-radius: 6px; padding: 0.9rem 1.2rem; margin-top: 0.9rem; }
+.answer-box code { color: var(--neon); font-size: 1rem; }
+.reviewed-banner { background: rgba(0,255,157,0.08); border: 1px solid var(--neon);
+                   border-radius: 6px; padding: 1rem 1.3rem; margin: 1.2rem 0;
+                   color: var(--neon); font-size: 0.92rem; }
+</style>
+<div class="wrap">
+  <div class="crumb">
+    <a href="/">All study guides</a> &nbsp;/&nbsp; <a href="/module/{{ module.slug }}">{{ module.icon }} {{ module.name }}</a>
+  </div>
+  <div class="cnum">TOPIC {{ '%02d'|format(c.id) }} &nbsp;·&nbsp; {{ pos }} of {{ mod_count }} in this guide</div>
+  <h1 class="ctitle">{{ c.title }}</h1>
+  <div class="skill-tag">🎓 What you&#39;ll be able to do: {{ c.skill }}</div>
+
+  {% if solved %}
+  <div class="reviewed-banner">
+    ✅ <b>Reviewed.</b>
+    {% if c.takeaway %}<div class="takeaway"><b>What this means:</b> {{ c.takeaway }}</div>{% endif %}
+    {% if next_id %}
+    <a class="next-cta" href="/challenge/{{ next_id }}">Next topic: {{ '%02d'|format(next_id) }} →</a>
+    {% else %}
+    <a class="next-cta" href="/module/{{ module.slug }}">🏁 End of {{ module.name }} — back to the guide</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if c.notes %}
+  <div class="guide-sec">
+    <div class="guide-h">The concept</div>
+    {% for label, text in c.notes %}
+    <div class="concept">
+      <div class="concept-label">{{ label }}</div>
+      <div class="concept-text">{{ text|safe }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="guide-sec">
+    <div class="guide-h">Worked example</div>
+    <div class="story">{{ c.story|safe }}</div>
+  </div>
+
+  {% if c.hints %}
+  <div class="guide-sec">
+    <div class="guide-h">Working it through</div>
+    <p class="guide-lead">Try it yourself first — open these one at a time. Retrieving it
+    yourself is what makes it stick.</p>
+    {% for label, text in c.hints %}
+    <details class="hint">
+      <summary><span class="hint-tier">{{ loop.index }}</span> {{ label }}</summary>
+      <div class="hint-body">{{ text|safe }}</div>
+    </details>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="guide-sec">
+    <div class="guide-h">Check yourself</div>
+    <p class="guide-lead">Nothing is scored here. Answer from memory if you can &mdash; the
+    <code>FLAG&#123;&#125;</code> wrapper is optional on a study guide, so the bare answer counts.</p>
+    {% if error %}<div class="error-banner">❌ {{ error|safe }}</div>{% endif %}
+    <form class="flag-form" method="POST">
+      <label class="visually-hidden" for="flag-input">Your answer for topic {{ c.id }}</label>
+      <input class="flag-input" id="flag-input" name="flag" placeholder="your answer"
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             {% if solved %}disabled{% endif %}>
+      <button class="submit-btn" type="submit" {% if solved %}disabled{% endif %}>Check answer</button>
+    </form>
+    {% if attempted and not solved %}
+    <div class="answer-box">
+      <details>
+        <summary>Show the answer</summary>
+        <p style="margin-top:0.6rem"><code>{{ c.flag }}</code></p>
+        {% if c.takeaway %}<p style="color:var(--dim);font-size:0.88rem">{{ c.takeaway }}</p>{% endif %}
+      </details>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if c.docs %}
+  <div class="reading">
+    <div class="reading-head">Further reading</div>
+    <ul>
+      {% for d in c.docs %}
+      <li><a href="/docs/{{ d|urlencode }}" target="_blank" rel="noopener">{{ d.rsplit('.', 1)[0].replace('_', ' ') }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="nav-row">
+    {% if prev_id %}<a href="/challenge/{{ prev_id }}" class="nav-btn">← Topic {{ '%02d'|format(prev_id) }}</a>{% endif %}
+    <a href="/module/{{ module.slug }}" class="nav-btn" style="margin-left:auto;">{{ module.icon }} {{ module.name }}</a>
+    {% if next_id %}<a href="/challenge/{{ next_id }}" class="nav-btn">Topic {{ '%02d'|format(next_id) }} →</a>{% endif %}
+  </div>
+</div>
+</main>
+</body></html>
+"""
+
+
 DOCS_PAGE = """<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -3131,7 +3306,8 @@ THEME_CTFS_PAGE = """<!DOCTYPE html><html lang="en">
       {% if t.tagline %}<span class="game-tag">{{ t.tagline }}</span>{% endif %}
     </div>
     <div class="game-blurb">{{ t.blurb|safe }}</div>
-    <a class="btn-link" href="/theme-ctfs/{{ t.slug|urlencode }}" target="_blank" rel="noopener">Enter &rarr;</a>
+    <a class="btn-link" href="{{ t.url if t.url else '/theme-ctfs/' + t.slug|urlencode }}"
+       {% if not t.same_tab %}target="_blank" rel="noopener"{% endif %}>Enter &rarr;</a>
   </div>
   {% else %}
   <p class="empty">No theme CTFs yet.</p>
@@ -3356,14 +3532,16 @@ def welcome():
 def index():
     if not session.get("warned"):
         return redirect(url_for("welcome"))
-    solved = get_solved()
-    score = get_score()
-    pct = round(score / TOTAL_POINTS * 100)
-    flash = request.args.get("flash", "")
-    error = request.args.get("error", "")
+    done = topics_reviewed()
+    pct = round(done / TOTAL_TOPICS * 100) if TOTAL_TOPICS else 0
+    guides = module_progress(GUIDE_MODULES)
+    sections = [sec for sec in SECTION_ORDER
+                if any(m["section"] == sec for m in GUIDE_MODULES)]
     return render_template_string(INDEX_PAGE,
-        modules=module_progress(), sections=SECTION_ORDER, pct=pct,
-        flash=flash, error=error, **header_ctx("challenges"))
+        modules=guides, sections=sections, pct=pct,
+        reviewed=done, topics_total=TOTAL_TOPICS,
+        flash=request.args.get("flash", ""), error=request.args.get("error", ""),
+        **header_ctx("challenges"))
 
 
 @app.route("/module/<slug>")
@@ -3383,7 +3561,9 @@ def module(slug):
         module=m, challenges=chs, solved=solved, categories=cats,
         mod_score=earned, mod_points=pts,
         mod_solved=sum(1 for c in chs if c["id"] in solved), mod_total=len(chs),
-        mod_pct=round(earned / pts * 100) if pts else 0,
+        mod_pct=(round(sum(1 for c in chs if c["id"] in solved) / len(chs) * 100)
+                 if m.get("kind") != "ctf" and chs
+                 else (round(earned / pts * 100) if pts else 0)),
         flash=request.args.get("flash", ""), error=request.args.get("error", ""),
         **header_ctx("challenges"))
 
@@ -3395,13 +3575,21 @@ def challenge(cid):
         return "Challenge not found", 404
     solved_ids = get_solved()
     already_solved = cid in solved_ids
+    guide = is_guide(c)
     error = ""
+    attempted = False
     if request.method == "POST":
         submitted = request.form.get("flag", "")
         is_correct, message = grade_submission(submitted, c)
+        # On a study-guide topic the FLAG{} wrapper is CTF trivia, not the point:
+        # the bare answer counts. The CTF track still requires the exact format.
+        if guide and not is_correct and \
+                flag_inner(submitted) == flag_inner(c["flag"]) and flag_inner(submitted):
+            is_correct, message = True, ""
+        attempted = bool(normalize_flag(submitted))
         # Count the attempt only if this is a genuine try, not a re-submit of an
         # already-solved challenge, and skip empty submissions.
-        if not already_solved and normalize_flag(submitted):
+        if not already_solved and attempted:
             record_attempt(cid, is_correct)
         if is_correct:
             mark_solved(c["flag"])
@@ -3409,8 +3597,8 @@ def challenge(cid):
         else:
             error = message
     prev_id, next_id, pos, mod_count = module_neighbours(c)
-    return render_template_string(CHALLENGE_PAGE,
-        c=c, solved=already_solved, error=error,
+    return render_template_string(GUIDE_PAGE if guide else CHALLENGE_PAGE,
+        c=c, solved=already_solved, error=error, attempted=attempted,
         module=MODULE_BY_SLUG.get(c["module"], MODULES[0]),
         prev_id=prev_id, next_id=next_id, pos=pos, mod_count=mod_count,
         **header_ctx("challenges"))
@@ -3507,6 +3695,10 @@ def theme_ctf(slug):
     t = THEME_CTFS_BY_SLUG.get(slug)
     if not t:
         return "CTF not found", 404
+    # Link-only entries (e.g. the server-rendered CTF Foundations track) carry a
+    # url instead of a file; send anyone who guesses the slug to the real page.
+    if not t.get("file"):
+        return redirect(t.get("url") or url_for("theme_ctfs"))
     return send_from_directory(THEME_CTFS_DIR, t["file"])
 
 
