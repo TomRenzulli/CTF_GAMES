@@ -1560,6 +1560,35 @@ LINKS = [
     # "Learn how to run a CTF", and Breach Craft's "Red Teaming in the AI Era").
     # Every URL below was looked up and confirmed, not guessed.
 
+    # ── Practice & training ───────────────────────────────────────────────────
+    # Places to go and actually do it. First in LINK_CATEGORY_ORDER because for a
+    # club member this is the most immediately useful thing on the page.
+    {"category": "Practice & training", "title": "picoCTF",
+     "url": "https://picoctf.org/",
+     "description": "Beginner-friendly CTF challenges from Carnegie Mellon. The closest "
+                    "thing to this site's study guides with a scoreboard attached \u2014 "
+                    "the natural next step after CTF Foundations."},
+    {"category": "Practice & training", "title": "PortSwigger Web Security Academy",
+     "url": "https://portswigger.net/web-security",
+     "description": "Free web security labs from the people who make Burp Suite. The "
+                    "best free coverage of the web half of the field."},
+    {"category": "Practice & training", "title": "pwn.college",
+     "url": "https://pwn.college/",
+     "description": "Binary exploitation and low-level security courses. Goes far "
+                    "deeper than anything here does on memory and the stack."},
+    {"category": "Practice & training", "title": "CryptoHack",
+     "url": "https://cryptohack.org/",
+     "description": "Cryptography challenges, worked by hand. Picks up where the "
+                    "encoding and hashing topics stop."},
+    {"category": "Practice & training", "title": "CyberDefenders",
+     "url": "https://cyberdefenders.org/",
+     "description": "Blue team, DFIR and threat-hunting labs. Grouped here rather than "
+                    "under blue team because it is somewhere to practise, not a tool."},
+    {"category": "Practice & training", "title": "VulnHub",
+     "url": "https://www.vulnhub.com/",
+     "description": "Downloadable vulnerable VMs to attack on your own machine. Pairs "
+                    "with the Ludus and Proxmox entries below \u2014 drop one in a range."},
+
     # ── Build a lab ───────────────────────────────────────────────────────────
     {"category": "Build a lab", "title": "Ludus",
      "url": "https://docs.ludus.cloud/",
@@ -1668,15 +1697,26 @@ LINKS = [
                     "(Detection Feedback Payload Engineering) loop."},
     {"category": "CTF & community", "title": "BSides Philly",
      "url": "https://bsidesphilly.org/",
-     "description": "Where all of the above came from \u2014 talks, speakers and "
+     "description": "Where much of this list came from \u2014 talks, speakers and "
                     "schedule."},
+
+    # ── News & reading ────────────────────────────────────────────────────────
+    {"category": "News & reading", "title": "SANS Internet Storm Center",
+     "url": "https://isc.sans.edu/",
+     "description": "Daily threat diary and security reports. Short, practical, and "
+                    "written by working analysts \u2014 a good habit to build."},
+    {"category": "News & reading", "title": "Hacker News",
+     "url": "https://news.ycombinator.com/",
+     "description": "Tech and security news. Read the comments as well as the links; "
+                    "that is usually where the detail is."},
 ]
 
 # Category display order on the Links page. Categories not listed here follow in
 # first-appearance order. Links with no `category` go under DEFAULT_LINK_CATEGORY.
 DEFAULT_LINK_CATEGORY = "Resources"
-LINK_CATEGORY_ORDER = ["Build a lab", "Blue team & hunting", "Reverse engineering",
-                       "Asset & vulnerability discovery", "CTF & community"]
+LINK_CATEGORY_ORDER = ["Practice & training", "Build a lab", "Blue team & hunting",
+                       "Reverse engineering", "Asset & vulnerability discovery",
+                       "CTF & community", "News & reading"]
 
 
 def grouped_links():
