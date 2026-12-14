@@ -1651,33 +1651,6 @@ LINKS = [
      "description": "Maps attack paths through Active Directory. Pairs with the "
                     "Windows & AD study guide."},
 
-    # ── Reverse engineering ───────────────────────────────────────────────────
-    {"category": "Reverse engineering", "title": "Ghidra",
-     "url": "https://github.com/NationalSecurityAgency/ghidra",
-     "description": "The NSA's open-source reverse-engineering suite. Breach Craft "
-                    "drive it headless or over MCP so an agent can use it."},
-    {"category": "Reverse engineering", "title": "Frida",
-     "url": "https://frida.re/",
-     "description": "Dynamic instrumentation \u2014 hook and rewrite a running process. "
-                    "The other half of their 'instrument, iterate, then fire' loop."},
-    {"category": "Reverse engineering", "title": "tunneld",
-     "url": "https://github.com/tunneld-it/tunneld",
-     "description": "Tool from the 'Breaking the Box' talk, used to look at what a "
-                    "hosted AI sandbox can actually reach from the inside."},
-
-    # ── Asset & vulnerability discovery ───────────────────────────────────────
-    {"category": "Asset & vulnerability discovery", "title": "Tenable Nessus",
-     "url": "https://www.tenable.com/products/nessus",
-     "description": "Vulnerability scanning. On the shortlist of capabilities to expose "
-                    "to an AI agent: read the findings DB, launch scans within reason."},
-    {"category": "Asset & vulnerability discovery", "title": "Armis",
-     "url": "https://www.armis.com/",
-     "description": "Agentless asset visibility across IT, OT, IoT and medical devices."},
-    {"category": "Asset & vulnerability discovery", "title": "Forescout",
-     "url": "https://www.forescout.com/",
-     "description": "Network access control and device visibility. Same evaluation "
-                    "bucket as Armis."},
-
     # ── CTF & community ───────────────────────────────────────────────────────
     {"category": "CTF & community", "title": "Blue Team Village",
      "url": "https://blueteamvillage.org/",
@@ -1715,7 +1688,6 @@ LINKS = [
 # first-appearance order. Links with no `category` go under DEFAULT_LINK_CATEGORY.
 DEFAULT_LINK_CATEGORY = "Resources"
 LINK_CATEGORY_ORDER = ["Practice & training", "Build a lab", "Blue team & hunting",
-                       "Reverse engineering", "Asset & vulnerability discovery",
                        "CTF & community", "News & reading"]
 
 
