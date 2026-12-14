@@ -1556,12 +1556,127 @@ FILES_DIR = os.path.join(APP_DIR, "challenge_files")
 # link under a heading; uncategorised links fall under DEFAULT_LINK_CATEGORY). Add a
 # link by appending a dict here — no template or route change.
 LINKS = [
+    # Seeded 2026-12-14 from the BSides Philly 2026 talks (Carlo Anez Mazurco's
+    # "Learn how to run a CTF", and Breach Craft's "Red Teaming in the AI Era").
+    # Every URL below was looked up and confirmed, not guessed.
+
+    # ── Build a lab ───────────────────────────────────────────────────────────
+    {"category": "Build a lab", "title": "Ludus",
+     "url": "https://docs.ludus.cloud/",
+     "description": "Define a whole multi-VM range in one YAML file and deploy it on "
+                    "Proxmox. Breach Craft run their entire lab from a single Ludus "
+                    "config; a fresh range takes 30\u201360 minutes. Source: "
+                    "github.com/badsectorlabs/ludus."},
+    {"category": "Build a lab", "title": "Proxmox VE",
+     "url": "https://www.proxmox.com/en/products/proxmox-virtual-environment/overview",
+     "description": "The hypervisor underneath Ludus \u2014 VMs, VLANs and snapshots. "
+                    "Snapshots are what make a range disposable."},
+    {"category": "Build a lab", "title": "Ansible",
+     "url": "https://docs.ansible.com/",
+     "description": "Agentless config management. Ludus drives it under the hood, and "
+                    "it is the obvious way to hand an AI agent a bounded set of "
+                    "repeatable actions."},
+    {"category": "Build a lab", "title": "minikube",
+     "url": "https://minikube.sigs.k8s.io/docs/",
+     "description": "Single-node Kubernetes for a consistent local cluster \u2014 the "
+                    "base of the sandbox stack from the run-a-CTF talk."},
+    {"category": "Build a lab", "title": "Cilium",
+     "url": "https://cilium.io/",
+     "description": "eBPF networking with default-deny policy between pods. The piece "
+                    "that stops one player's container reaching another's."},
+    {"category": "Build a lab", "title": "Tetragon",
+     "url": "https://tetragon.io/",
+     "description": "eBPF runtime telemetry: see process execution, file access and "
+                    "network activity inside containers. The 'what actually happened' "
+                    "half of a sandbox."},
+    {"category": "Build a lab", "title": "Kyverno",
+     "url": "https://kyverno.io/",
+     "description": "Kubernetes policy and resource guardrails \u2014 stops a challenge "
+                    "container eating the cluster."},
+    {"category": "Build a lab", "title": "GitHub Container Registry (GHCR)",
+     "url": "https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry",
+     "description": "Pin and reuse challenge images so an event can run offline and "
+                    "reproduce exactly."},
+
+    # ── Blue team & hunting ───────────────────────────────────────────────────
+    {"category": "Blue team & hunting", "title": "Elastic Security",
+     "url": "https://www.elastic.co/security",
+     "description": "Open-source SIEM. In the Breach Craft lab it is 'the oracle' \u2014 "
+                    "local, sees everything, and the bottom rung of their detection "
+                    "ladder."},
+    {"category": "Blue team & hunting", "title": "Sysmon",
+     "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon",
+     "description": "Deep Windows process, network and file telemetry. What their "
+                    "workstation VMs run alongside Defender."},
+    {"category": "Blue team & hunting", "title": "NOVA \u2014 prompt pattern matching",
+     "url": "https://github.com/Nova-Hunting/nova-framework",
+     "description": "Open-source 'YARA for prompts': keyword, semantic and LLM-based "
+                    "rules for hunting malicious prompts. Best match for the 'Nova' "
+                    "named in the talk \u2014 confirm it is the one you meant."},
+    {"category": "Blue team & hunting", "title": "Impacket",
+     "url": "https://github.com/fortra/impacket",
+     "description": "Python classes for Windows network protocols \u2014 smbexec and "
+                    "friends. Used as lab arms in Breach Craft's DFPE loop."},
+    {"category": "Blue team & hunting", "title": "BloodHound",
+     "url": "https://bloodhound.specterops.io/",
+     "description": "Maps attack paths through Active Directory. Pairs with the "
+                    "Windows & AD study guide."},
+
+    # ── Reverse engineering ───────────────────────────────────────────────────
+    {"category": "Reverse engineering", "title": "Ghidra",
+     "url": "https://github.com/NationalSecurityAgency/ghidra",
+     "description": "The NSA's open-source reverse-engineering suite. Breach Craft "
+                    "drive it headless or over MCP so an agent can use it."},
+    {"category": "Reverse engineering", "title": "Frida",
+     "url": "https://frida.re/",
+     "description": "Dynamic instrumentation \u2014 hook and rewrite a running process. "
+                    "The other half of their 'instrument, iterate, then fire' loop."},
+    {"category": "Reverse engineering", "title": "tunneld",
+     "url": "https://github.com/tunneld-it/tunneld",
+     "description": "Tool from the 'Breaking the Box' talk, used to look at what a "
+                    "hosted AI sandbox can actually reach from the inside."},
+
+    # ── Asset & vulnerability discovery ───────────────────────────────────────
+    {"category": "Asset & vulnerability discovery", "title": "Tenable Nessus",
+     "url": "https://www.tenable.com/products/nessus",
+     "description": "Vulnerability scanning. On the shortlist of capabilities to expose "
+                    "to an AI agent: read the findings DB, launch scans within reason."},
+    {"category": "Asset & vulnerability discovery", "title": "Armis",
+     "url": "https://www.armis.com/",
+     "description": "Agentless asset visibility across IT, OT, IoT and medical devices."},
+    {"category": "Asset & vulnerability discovery", "title": "Forescout",
+     "url": "https://www.forescout.com/",
+     "description": "Network access control and device visibility. Same evaluation "
+                    "bucket as Armis."},
+
+    # ── CTF & community ───────────────────────────────────────────────────────
+    {"category": "CTF & community", "title": "Blue Team Village",
+     "url": "https://blueteamvillage.org/",
+     "description": "Runs Project Obsidian and the DEF CON blue-team CTF. The source of "
+                    "the challenge-design rules this platform now follows."},
+    {"category": "CTF & community", "title": "OWASP CTF in a Box",
+     "url": "https://ctf.owasp.org/",
+     "description": "Self-hosted platform for running a security-learning CTF event. "
+                    "The follow-up from the OWASP conversation."},
+    {"category": "CTF & community", "title": "IgniteCyber Academy",
+     "url": "https://ignitecyber.academy/",
+     "description": "Carlo Anez Mazurco's training academy \u2014 he gave the "
+                    "'Learn how to run a CTF' talk."},
+    {"category": "CTF & community", "title": "Breach Craft",
+     "url": "https://breachcraft.io/",
+     "description": "The red team behind 'Red Teaming in the AI Era' and the DFPE "
+                    "(Detection Feedback Payload Engineering) loop."},
+    {"category": "CTF & community", "title": "BSides Philly",
+     "url": "https://bsidesphilly.org/",
+     "description": "Where all of the above came from \u2014 talks, speakers and "
+                    "schedule."},
 ]
 
 # Category display order on the Links page. Categories not listed here follow in
 # first-appearance order. Links with no `category` go under DEFAULT_LINK_CATEGORY.
 DEFAULT_LINK_CATEGORY = "Resources"
-LINK_CATEGORY_ORDER = []
+LINK_CATEGORY_ORDER = ["Build a lab", "Blue team & hunting", "Reverse engineering",
+                       "Asset & vulnerability discovery", "CTF & community"]
 
 
 def grouped_links():
