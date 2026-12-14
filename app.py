@@ -1586,6 +1586,21 @@ def grouped_links():
 THEME_CTFS_DIR = os.path.join(APP_DIR, "theme_ctfs")
 THEME_CTFS = [
     {
+        # Not a standalone file: the CTF Foundations track is server-rendered and
+        # includes two deliberately vulnerable routes (18/19) that need real
+        # endpoints, so it is linked in place rather than exported to one page.
+        "slug": "foundations",
+        "title": "CTF Foundations",
+        "tagline": "Twenty challenges. The vocabulary every other track assumes.",
+        "blurb": "The capture-the-flag track, moved here from the home page &mdash; "
+                 "encoding, recon, file analysis, crypto, web, auth and real "
+                 "injection. Flags are hidden in artifacts and endpoints and you "
+                 "go and find them, scored in points. "
+                 "<b>FLAG{...}</b> flags, 2,575 points, progress saved in your session.",
+        "url": "/module/foundations",
+        "same_tab": True,
+    },
+    {
         "slug": "alpha-fox-zero",
         "title": "Protocol: Alpha Fox Zero",
         "tagline": "Nine rooms. One guest. Get off the grid.",
@@ -1628,21 +1643,6 @@ THEME_CTFS = [
                  "correlation, barcode check digits and stylometry. "
                  "<b>DOOM{...}</b> flags, 1,900 points, progress saved in your browser.",
         "file": "brass-mask.html",
-    },
-    {
-        # Not a standalone file: the CTF Foundations track is server-rendered and
-        # includes two deliberately vulnerable routes (18/19) that need real
-        # endpoints, so it is linked in place rather than exported to one page.
-        "slug": "foundations",
-        "title": "CTF Foundations",
-        "tagline": "Twenty challenges. The vocabulary every other track assumes.",
-        "blurb": "The capture-the-flag track, moved here from the home page &mdash; "
-                 "encoding, recon, file analysis, crypto, web, auth and real "
-                 "injection. Flags are hidden in artifacts and endpoints and you "
-                 "go and find them, scored in points. "
-                 "<b>FLAG{...}</b> flags, 2,575 points, progress saved in your session.",
-        "url": "/module/foundations",
-        "same_tab": True,
     },
 ]
 THEME_CTFS_BY_SLUG = {t["slug"]: t for t in THEME_CTFS}
@@ -2505,7 +2505,10 @@ INDEX_PAGE = """<!DOCTYPE html><html lang="en">
 .track-meta { display: flex; font-size: 0.72rem; color: var(--dim); gap: 0.6rem; }
 .track-meta .done-tick { color: var(--neon); }
 .track-meta .pts { margin-left: auto; color: var(--amber); }
-.hero-note { max-width: 70ch; color: var(--dim); font-size: 0.88rem; margin-top: 0.6rem; }
+.hero-note {
+  max-width: 70ch; margin: 0.6rem auto 1.5rem; color: var(--dim);
+  font-size: 0.88rem; line-height: 1.6; letter-spacing: normal;
+}
 .hero-note a { color: var(--neon); }
 </style>
 </head>
