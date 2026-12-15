@@ -1660,18 +1660,6 @@ LINKS = [
      "url": "https://ctf.owasp.org/",
      "description": "Self-hosted platform for running a security-learning CTF event. "
                     "The follow-up from the OWASP conversation."},
-    {"category": "CTF & community", "title": "IgniteCyber Academy",
-     "url": "https://ignitecyber.academy/",
-     "description": "Carlo Anez Mazurco's training academy \u2014 he gave the "
-                    "'Learn how to run a CTF' talk."},
-    {"category": "CTF & community", "title": "Breach Craft",
-     "url": "https://breachcraft.io/",
-     "description": "The red team behind 'Red Teaming in the AI Era' and the DFPE "
-                    "(Detection Feedback Payload Engineering) loop."},
-    {"category": "CTF & community", "title": "BSides Philly",
-     "url": "https://bsidesphilly.org/",
-     "description": "Where much of this list came from \u2014 talks, speakers and "
-                    "schedule."},
 
     # ── News & reading ────────────────────────────────────────────────────────
     {"category": "News & reading", "title": "SANS Internet Storm Center",
