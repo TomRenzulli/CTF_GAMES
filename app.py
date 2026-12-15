@@ -1592,10 +1592,11 @@ LINKS = [
     # ── Build a lab ───────────────────────────────────────────────────────────
     {"category": "Build a lab", "title": "Ludus",
      "url": "https://docs.ludus.cloud/",
-     "description": "Define a whole multi-VM range in one YAML file and deploy it on "
-                    "Proxmox. Breach Craft run their entire lab from a single Ludus "
-                    "config; a fresh range takes 30\u201360 minutes. Source: "
-                    "github.com/badsectorlabs/ludus."},
+     "description": "Define a whole multi-VM range \u2014 domain controller, "
+                    "workstations, SIEM, attacker box \u2014 in one YAML file and deploy "
+                    "it on Proxmox. A fresh range takes 30\u201360 minutes and snapshots "
+                    "make it disposable. Source: github.com/badsectorlabs/ludus "
+                    "(the older cisagov repo is archived)."},
     {"category": "Build a lab", "title": "Proxmox VE",
      "url": "https://www.proxmox.com/en/products/proxmox-virtual-environment/overview",
      "description": "The hypervisor underneath Ludus \u2014 VMs, VLANs and snapshots. "
@@ -1630,22 +1631,28 @@ LINKS = [
     # ── Blue team & hunting ───────────────────────────────────────────────────
     {"category": "Blue team & hunting", "title": "Elastic Security",
      "url": "https://www.elastic.co/security",
-     "description": "Open-source SIEM. In the Breach Craft lab it is 'the oracle' \u2014 "
-                    "local, sees everything, and the bottom rung of their detection "
-                    "ladder."},
+     "description": "Open-source SIEM. Run it locally on a range and it sees "
+                    "everything \u2014 the easiest detection stack to stand up, and the "
+                    "best place to learn what attack telemetry actually looks like "
+                    "before you meet a tuned commercial one."},
     {"category": "Blue team & hunting", "title": "Sysmon",
      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon",
-     "description": "Deep Windows process, network and file telemetry. What their "
-                    "workstation VMs run alongside Defender."},
+     "description": "Deep Windows process, network and file telemetry \u2014 process "
+                    "creation, network connections, image loads. The standard thing to "
+                    "install on a Windows lab VM alongside Defender when you want to see "
+                    "what an attack leaves behind."},
     {"category": "Blue team & hunting", "title": "NOVA \u2014 prompt pattern matching",
      "url": "https://github.com/Nova-Hunting/nova-framework",
-     "description": "Open-source 'YARA for prompts': keyword, semantic and LLM-based "
-                    "rules for hunting malicious prompts. Best match for the 'Nova' "
-                    "named in the talk \u2014 confirm it is the one you meant."},
+     "description": "Open-source \u2018YARA for prompts\u2019: keyword, semantic and "
+                    "LLM-based rules for detecting malicious or injected prompts. Worth "
+                    "a look if you want to see how detection engineering is adapting to "
+                    "AI systems."},
     {"category": "Blue team & hunting", "title": "Impacket",
      "url": "https://github.com/fortra/impacket",
-     "description": "Python classes for Windows network protocols \u2014 smbexec and "
-                    "friends. Used as lab arms in Breach Craft's DFPE loop."},
+     "description": "Python classes for Windows network protocols \u2014 smbexec, "
+                    "secretsdump and friends. The toolkit underneath a great deal of "
+                    "Active Directory attack tooling; pairs with the Windows & AD "
+                    "study guide."},
     {"category": "Blue team & hunting", "title": "BloodHound",
      "url": "https://bloodhound.specterops.io/",
      "description": "Maps attack paths through Active Directory. Pairs with the "
