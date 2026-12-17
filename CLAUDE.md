@@ -409,6 +409,49 @@ security audit recorded for the whole drop-in pattern; `historian` was widened f
 to 8 to blunt the worst case. Fine for honour-system club training, disqualifying for a
 scored event.
 
+Sixth theme CTF is **Krampus Bounty** (`theme_ctfs/krampus-bounty.html`) — a bug bounty
+**triage** queue in 9 tickets (`BOUNTY{...}` flags, 1,900 pts, 2-hour SLA clock). Sequel to
+Krampus Protocol: same adversary, other side of the desk. The player is the triager, and
+the premise is that **the queue is the attack surface** — 41 reports, 36 of them noise, and
+the one that matters is the one the policy correctly tells you to close. Tickets:
+`queue`/`dupes`/`cvss`/`fabricated`/`idor`/`jwt`/`chain`/`leak`/`krampus`, covering scope
+reading, duplicate triage by root cause, CVSS v3.1 recomputation, spotting a fabricated
+PoC, IDOR from gateway logs, JWT verification, chaining two closed Lows into a critical,
+and checking a revocation list. `localStorage` key `kb-state`.
+
+**This file carries real crypto the others do not.** It adds **HMAC-SHA256** on top of the
+shared pure-JS SHA-256 (standard ipad/opad construction, 64-byte block) plus base64url
+encode/decode, so the `jwt` bench genuinely verifies a signature in the browser rather than
+pretending to. `function hmac` is declared before `const cat` that it calls — fine, because
+it is only ever invoked after evaluation, but **do not reorder those into a call at module
+scope**. The five tokens were signed with Python `hmac` at generation time and the page's
+own implementation was then checked against all five: it must accept exactly one and
+reject the other four for four *different* reasons (alg none, bad signature, expired,
+wrong audience). If a change makes two tokens pass, the puzzle is broken.
+
+**Per-ticket hazards.** The `cvss` row claims are generated from the vectors by a real
+v3.1 implementation, self-tested against three published reference vectors — **do not hand
+edit a vector or a score**; regenerate, or the "one claim disagrees" property dies. In
+`dupes` the globally earliest report (`BR-1026`) is deliberately *not* the answer: it is a
+different root cause, and sorting by timestamp and taking the top row is the trap. In
+`fabricated` the tell is a response timestamped before its own request, corroborated by a
+Java CVE cited against a Python service — keep both tells, one alone is thin. `chain`
+depends on the avatar fetcher memo saying redirects are followed; delete that clause and
+the answer is unjustifiable. The seal is keyed on the `dupes`, `idor` and `leak` answers
+joined with slashes, in that order, lowercase (key itself in the organizer key, not here).
+`BOUNTY{triaged_as_informational}`, pasted into a report body, is a deliberate decoy — the
+grader explains what it is.
+
+Puzzle data was machine-generated, then re-solved by an independent script (9/9) with
+uniqueness asserted: 1 report of 7 matching the out-of-scope table, a 5-of-6 duplicate
+cluster whose earliest member is not the earliest row, 1 of 6 CVSS claims disagreeing with
+its own vector, 1 self-contradicting transcript, 1 endpoint of 5 where a single token got
+200 on >3 distinct ids, 1 token of 5 passing all four checks, 1 chaining pair, and 1
+unrevoked key of 5. The page's own JS then graded 9/9 and rejected 9 near-miss decoys.
+Answer key is **not** in the repo. Guessability caveat from Krampus Protocol applies here
+too and more sharply: most answers are report IDs drawn from a visible list of five to
+seven.
+
 ### Header
 The brand text in the top-left is an `<a href="/">` (`.brand` class) — the home button.
 Each template carries its own copy of the header markup, so a header change means editing

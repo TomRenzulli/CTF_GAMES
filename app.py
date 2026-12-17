@@ -1738,6 +1738,21 @@ THEME_CTFS = [
         "file": "krampus-protocol.html",
     },
     {
+        # Sequel to krampus-protocol and seasonal with it: move both below brass-mask
+        # in January. Same adversary, the other side of the desk.
+        "slug": "krampus-bounty",
+        "title": "Krampus Bounty",
+        "tagline": "Nine tickets. Forty-one reports. The queue is the attack surface.",
+        "blurb": "A bug bounty triage queue on Christmas Eve &mdash; you are the triager, not "
+                 "the hunter, and the report that matters is one the policy tells you to "
+                 "close. Scope reading, duplicate root-cause triage, CVSS v3.1 scoring, "
+                 "spotting a fabricated proof-of-concept, IDOR from access logs, JWT "
+                 "verification against a leaked key, chaining two closed Lows into a "
+                 "critical, and verifying a revocation list. "
+                 "<b>BOUNTY{...}</b> flags, 1,900 points, progress saved in your browser.",
+        "file": "krampus-bounty.html",
+    },
+    {
         "slug": "alpha-fox-zero",
         "title": "Protocol: Alpha Fox Zero",
         "tagline": "Nine rooms. One guest. Get off the grid.",

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krampus Bounty</title>
+    <!-- fonts: self-hosted / system fallback (no third-party font requests) -->
+<style>
+/* VOICE: a bug bounty triage queue on Christmas Eve, written by somebody who has done the job.
+   IDEA: the queue is the attack surface -- fill it with noise and the one real finding gets closed by its own triager.
+   PICTURE: a 3x3 board of report tickets, severity chips down one edge, OPEN red turning TRIAGED green.
+   COLOUR and TYPE: charcoal field, parchment, ember red, birch tan, resolved green; engraved serif title, system sans, mono evidence.
+   LAYOUT: charcoal band with title, SLA clock and the ticket board; then one report in a calm column. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4f1,#0b0a0c);--panel:light-dark(#ffffff,#131215);--ink:light-dark(#19161a,#ece8ea);--muted:light-dark(#5f5860,#9d939b);
+--line:light-dark(#dcd6d4,#2b262c);--char:light-dark(#241f26,#17141a);--birch:#c08a4a;--red:light-dark(#b01a28,#ff5f6d);--ok:light-dark(#116b4a,#54dfa6);
+--t1:light-dark(#fffdf8,#34303a);--t2:light-dark(#efe8dc,#201d26);--tink:light-dark(#1b171c,#f1edef);--tsub:light-dark(#4b434d,#b3a9b2);--well:light-dark(#f2efea,#0f0d11)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--char);color:#f3eff1}
+h1{font:700 clamp(34px,6vw,52px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:.01em;margin:0;text-wrap:balance}
+h2{font:700 clamp(26px,4vw,36px)/1.1 Georgia,"Times New Roman",serif;margin:0;text-wrap:balance}
+.lede{max-width:62ch;margin:12px 0 0;color:#dcd5d8}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 40px;align-items:center}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:24px}
+.stat b{display:block;font:600 28px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;color:#fff}
+.stat span{font-size:13px;color:#c3b9bf}
+.stat.clock b{color:#ffcf8a}
+.board{background:#070609;border:6px solid var(--birch);border-radius:4px;padding:8px}
+.board svg{display:block;width:100%;height:auto}
+.tkt{cursor:pointer}.tkt:focus{outline:none}.tkt:focus-visible .face{stroke:var(--birch);stroke-width:7}
+.tkt text{font-family:system-ui,sans-serif;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{font:500 14px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:4px;border:2px solid #ded7d9;background:transparent;color:#f3eff1;cursor:pointer}
+.chip[aria-current=true]{background:#f3eff1;color:var(--char)}
+.chip.done::after{content:" \2713"}
+main{background:var(--panel)}
+.col{max-width:880px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:14px;margin:8px 0 18px}
+.meta b{color:var(--ink);font-weight:600}
+.story{font-size:17px;max-width:68ch}
+.task{border-left:4px solid var(--birch);padding:4px 0 4px 14px;margin:18px 0;max-width:68ch}
+pre,.scroll{overflow-x:auto}
+pre{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--well);border:1px solid var(--line);padding:14px;margin:0;white-space:pre}
+pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}pre.tall{max-height:420px;overflow:auto}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.ev{margin:20px 0}.ev h3{font-size:15px;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td.n{font-family:ui-monospace,Menlo,monospace;white-space:nowrap}td.r{text-align:right;font-family:ui-monospace,Menlo,monospace}
+.memo{background:var(--well);border:1px solid var(--line);padding:14px 16px;max-width:68ch}
+.sev{font:600 12px system-ui,sans-serif;padding:2px 8px;border-radius:3px;white-space:nowrap;border:1px solid var(--line)}
+.sev.c{background:color-mix(in srgb,var(--red) 26%,transparent)}
+.sev.h{background:color-mix(in srgb,var(--red) 14%,transparent)}
+.sev.m{background:color-mix(in srgb,var(--birch) 22%,transparent)}
+.sev.l{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.sev.i{background:transparent;color:var(--muted)}
+button.b{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:4px;cursor:pointer}
+button.g{background:transparent;color:var(--ink)}button.s{min-height:36px;padding:0 12px;font-size:13px}
+button:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--birch);outline-offset:2px}
+input{font:16px ui-monospace,Menlo,monospace;min-height:44px;padding:0 12px;border:2px solid var(--ink);background:var(--well);color:var(--ink);border-radius:4px;width:100%}
+.flag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:22px}
+.msg{min-height:24px;margin:8px 0 0;font-weight:500}.msg.ok{color:var(--ok)}.msg.no{color:var(--red)}
+.hint{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hintbox{background:var(--well);border:1px dashed var(--muted);padding:10px 14px;margin-top:10px}
+.lesson{margin-top:16px;padding:12px 14px;background:color-mix(in srgb,var(--ok) 12%,transparent);border-left:4px solid var(--ok)}
+footer{color:var(--muted);font-size:14px}footer p{max-width:72ch}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+@media(max-width:600px){.flag{grid-template-columns:1fr}table{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.open{animation:blink 1.2s steps(2,start) infinite}@keyframes blink{to{opacity:.3}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Krampus Bounty</h1>
+   <p class="lede">After eleven weeks of someone living in the plant, the workshop opened a public
+   bug bounty. Forty-one reports came in over nine days and most of them are noise. You are the
+   triager, not the hunter: decide what is real, what is in scope, what is a duplicate and what it
+   is worth. The report that matters is already in this queue, and the policy says to close it.</p>
+   <div class="stats">
+    <div class="stat clock"><b id="sClock">--:--:--</b><span>until SLA breach</span></div>
+    <div class="stat"><b><span id="sPts">0</span>/<span id="sMax">0</span></b><span>points</span></div>
+    <div class="stat"><b id="sBox">0/9</b><span>tickets triaged</span></div>
+   </div>
+   <div class="chips" id="chips" role="tablist" aria-label="Tickets"></div>
+  </div>
+  <div class="board"><svg id="board" viewBox="0 0 612 520" role="group" aria-label="Board of nine report tickets"></svg></div>
+ </div>
+</header>
+<main class="band"><div class="wrap col" id="file"></div></main>
+<footer class="band"><div class="wrap">
+ <p><b>How this works.</b> Nine tickets, each a self-contained challenge. Flags look like
+ <code>BOUNTY{...}</code> and are graded in your browser &mdash; nothing is sent anywhere. Progress
+ is saved in this browser only; clearing site data resets it. Hints cost points. Every task states
+ the exact shape of the answer, so you are never guessing at formatting.</p>
+ <p>Everything here is fictional: the program, the researchers, the reports, the keys and the
+ hosts (<code>northpole.example</code>, <code>contoso.com</code>). The CVSS arithmetic, the JWT
+ verification and the triage reasoning are real, and belong only on programs you are authorised
+ to work. Santa Claus, Saint Nicholas and Krampus are public domain; nothing here uses any
+ character, song or film that is not.</p>
+ <div class="bar">
+  <button class="b g s" id="reset">Reset my progress</button>
+  <button class="b g s" id="themeBtn">Toggle light/dark</button>
+ </div>
+</div></footer>
+<script>
+/* ---------- data ---------- */
+const D = {"queue":{"in":[["www.northpole.example","Web, main storefront"],["api.northpole.example","REST API v1 and v2"],["toys.northpole.example","Product catalogue"],["accounts.northpole.example","Login, reset, session"],["Workshop mobile app","iOS and Android, current release"]],"out":[["blog.northpole.example","Third-party hosted CMS, not ours to fix"],["status.northpole.example","Third-party status page vendor"],["*.contoso.com","Vendor estate, report to the vendor"],["Social media accounts","Not an asset"],["Denial of service / volumetric","Excluded outright"],["Self-XSS with no escalation path","Excluded outright"],["Missing headers with no demonstrated impact","Excluded outright"]],"rows":[["BR-1003","accounts.northpole.example","Reset token still valid after use","High","In scope: accounts is listed"],["BR-1005","api.northpole.example","v2 order endpoint returns other customers' records","Critical","In scope: api is listed"],["BR-1007","blog.northpole.example","Author account takeover via unauthenticated plugin route","High","-"],["BR-1009","www.northpole.example","Open redirect on /out?to=","Low","In scope: www is listed"],["BR-1011","toys.northpole.example","Stored XSS in product review, fires for any visitor","High","In scope, and not self-XSS"],["BR-1014","api.northpole.example","Verbose stack trace exposes framework version","Low","In scope; low, but not excluded"],["BR-1016","Workshop mobile app","Hardcoded API keys in the shipped bundle","Medium","In scope: the app is listed"]]},"dupes":{"rows":[["BR-1031","11:52","Critical","Reset link works twice","accounts: used reset token is accepted a second time"],["BR-1026","08:17","High","Session fixation on login","accounts: session id not rotated after authentication"],["BR-1033","13:04","High","Password reset replay","accounts: the token from an old email still resets the password"],["BR-1029","10:41","Critical","Reset token not single-use","accounts: /reset accepts a token that has already been consumed"],["BR-1037","15:20","Medium","Old reset emails stay live","accounts: tokens from superseded reset emails continue to work"],["BR-1035","14:08","High","Token reuse on password reset","accounts: consuming a reset token does not invalidate it"]]},"cvss":{"rows":[["BR-1041","CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H","9.8"],["BR-1043","CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N","6.5"],["BR-1045","CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:N","4.2"],["BR-1047","CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N","9.1"],["BR-1049","CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H","7.8"],["BR-1051","CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:L/I:N/A:N","2.7"]]},"fabricated":{"rows":[["BR-1053","toys.northpole.example","POST /api/v2/review","2026-12-23 09:14:02","2026-12-23 09:14:03","HTTP/1.1 200 OK","Content-Length: 61","{\"ok\":true,\"review_id\":9912,\"status\":\"published\"}","-"],["BR-1055","api.northpole.example","GET /api/v2/orders/8841","2026-12-23 10:02:55","2026-12-23 10:02:56","HTTP/1.1 403 Forbidden","Content-Length: 44","{\"error\":\"not your order\",\"code\":\"OWN01\"}","-"],["BR-1057","api.northpole.example","GET /api/v1/elves/export","2026-12-23 11:40:18","2026-12-23 11:38:09","HTTP/1.1 200 OK","Content-Length: 2048","{\"error\":\"endpoint retired\"}","Cites CVE-2021-44228 against a Python service"],["BR-1059","www.northpole.example","GET /out?to=https://evil.example","2026-12-23 12:11:40","2026-12-23 12:11:41","HTTP/1.1 302 Found","Location: https://evil.example","(no body)","-"],["BR-1061","accounts.northpole.example","POST /reset","2026-12-23 13:27:31","2026-12-23 13:27:33","HTTP/1.1 200 OK","Content-Length: 38","{\"ok\":true,\"note\":\"BOUNTY{triaged_as_informational}\"}","-"],["BR-1063","toys.northpole.example","GET /product/412","2026-12-23 14:50:09","2026-12-23 14:50:10","HTTP/1.1 200 OK","Content-Length: 73","{\"id\":412,\"name\":\"tin drum\",\"stock\":17,\"warehouse\":\"north\"}","-"]]},"idor":{"inv":[["orders_by_id","GET /api/v2/orders/{id}","Customer order detail"],["review_post","POST /api/v2/review","Create a product review"],["elf_profile","GET /api/v2/elves/{id}","Staff profile"],["invoice_pdf","GET /api/v2/invoice/{id}.pdf","Invoice download"],["product_detail","GET /api/v2/product/{id}","Public product detail"]],"log":[["10:00:00","tok_A","GET","/api/v2/orders/8830","200","1.4kB"],["10:00:07","tok_A","GET","/api/v2/orders/8831","200","1.4kB"],["10:00:14","tok_A","GET","/api/v2/orders/8832","200","1.4kB"],["10:00:21","tok_A","GET","/api/v2/orders/8833","200","1.4kB"],["10:00:28","tok_A","GET","/api/v2/orders/8834","200","1.4kB"],["10:00:35","tok_A","GET","/api/v2/orders/8835","200","1.4kB"],["10:01:03","tok_A","GET","/api/v2/orders/8839","200","1.4kB"],["10:01:10","tok_A","GET","/api/v2/orders/8840","200","1.4kB"],["10:01:17","tok_A","GET","/api/v2/orders/8841","200","1.4kB"],["10:01:42","tok_A","GET","/api/v2/orders/8836","200","1.4kB"],["10:01:49","tok_A","GET","/api/v2/orders/8837","200","1.4kB"],["10:01:56","tok_A","GET","/api/v2/orders/8838","200","1.4kB"],["10:04:24","tok_A","GET","/api/v2/elves/204","403","44B"],["10:04:25","tok_A","GET","/api/v2/elves/205","403","44B"],["10:04:26","tok_A","GET","/api/v2/elves/206","403","44B"],["10:05:11","tok_A","GET","/api/v2/invoice/551.pdf","403","44B"],["10:05:12","tok_A","GET","/api/v2/invoice/552.pdf","403","44B"],["10:06:11","tok_A","GET","/api/v2/orders/8841","200","1.4kB"],["10:06:52","tok_A","GET","/api/v2/product/412","200","0.6kB"],["10:06:53","tok_A","GET","/api/v2/product/413","200","0.6kB"],["10:06:54","tok_A","GET","/api/v2/product/414","200","0.6kB"],["10:08:21","tok_B","GET","/api/v2/orders/9001","200","1.1kB"],["10:08:22","tok_B","GET","/api/v2/orders/9002","403","1.1kB"],["10:08:23","tok_B","GET","/api/v2/elves/311","200","1.1kB"],["10:08:24","tok_B","GET","/api/v2/elves/312","403","1.1kB"]]},"jwt":{"cfg":{"accepts":"HS256 only","key_id":"k1","leaked_key":"np_jwt_k1_7f2c9a41b8","audience":"np-api","now":1766620800,"now_h":"2026-12-25 00:00:00 UTC"},"toks":[["T1","eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJlbGYtMDMwOSIsImF1ZCI6Im5wLWFwaSIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTc2NjYyNDQwMH0."],["T2","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJlbGYtMDExNyIsImF1ZCI6Im5wLWFwaSIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTc2NjUzNDQwMH0.1sB_TpUKCAJTVuJ-f6YvubZpMDAANKew_oZoWaQ6kXc"],["T3","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJlbGYtMDQyMSIsImF1ZCI6Im5wLWJsb2ciLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE3NjY2MjQ0MDB9.LOcaiUsDwF6e_VP7ix86DWmwVWxy5TcD7JE3Qo7Z4C0"],["T4","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJzdmMtc2xlaWdob3BzIiwiYXVkIjoibnAtYXBpIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNzY2NjI0NDAwfQ.VvODu5zsSe7Q7DIdmcF4AA54ireSqmmxkc4XayPLPo8"],["T5","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiJlbGYtMDU1MCIsImF1ZCI6Im5wLWFwaSIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTc2NjYyNDQwMH0.-caCFm8ODEUvK5uDRzYDk7Mn_JPBVFJ64okNar2XK5M"]]},"chain":{"rows":[["BR-1070","Low","Open redirect on www /out?to=","Arbitrary external redirect, no credential theft shown"],["BR-1072","Informational","Verbose error reveals Django version","Version disclosure only"],["BR-1074","Informational","Self-XSS in the profile bio field","Requires the victim to paste the payload"],["BR-1076","Low","SSRF in the avatar fetcher, allowlist enforced","Only follows URLs whose host is on the allowlist; it does follow redirects"],["BR-1078","Informational","Cookie missing SameSite on the blog","Third-party asset, no session"]]},"leak":{"keys":[["npk_catalogue_ro","npk_live_3f81c2a97e"],["npk_reviews_rw","npk_live_b42d90fe17"],["npk_sleigh_telemetry","npk_live_77ac1e0b93"],["npk_invoice_ro","npk_live_c019d7fa62"],["npk_status_badge","npk_live_5e3b84ac20"]],"revoked":["0ff4e1289f8f483aac60c95047a6444077226701589e89c962c1014e6a8f44fe","3c1e9c30546e0ccba5878d425af87c8c67a2ba8277c999d9dbcfc03633f32d8f","50410b1761ee8eb4815fb3f7208745cf0ca77b5a94df5f8b5919e0425cfaecf5","fb52d024bbcc4b8b885db0780bf466eefb4ceb2d2c02a9be06b78fa72969f206"]},"krampus":{"sealed":"db7f7bd5c9701e3e3494637f2affd97f911193dc13c7ccb8eec3f6105e14d969c21d7f55b226d763fdba9018ecd77011c666bae6bb52a4263118f1cef8f9f2f5bc59ce917879f185253c5c34f4603974ed6858d2954c8676d058d6c16879bbc615c02dab136ca1608ff202fd59f62a3a9abecdfee2adc05da81778d3c24b0d1a897e785be14742ea46d45f210ec62207a47214b6c5c1afb087607cd061399ed029e1f3df4a6564336d1db1f2d68f388a2c0423e92a058b9ca2c350e7397d14b491685b0394ac65ca2f43ba504b35443a760e30a4fe94724b53a6449239dcdc15d734f1dc0c2c65142ab4abbbcaa6b14600a7581fa7bf0cad8efcfc54e6056f878797aef269b06eabf0bcde0acbe74386597cb2e6d170e7cdd20ed4aeb2c0678649bb5464ba6ea9833460c4c3776cc2aa0a2da1ea51730edda02b0fe7afd1501bc9208098d650df9e8d1ff0b0204d8337b9401f971bf1f7964b082ea8dc4e4b9d6ab44d9267e32134618c094a14f060862fc61f34bede204f31fe074680eccf067343559544f8976405da7a452747bc00829c5e6b55cc307708922c80a4e203f62b020a0c3617c6b6f1f2987e9834cd5ded83172e3a99735130f6a24351a12509da2913a1e686abcb3d9e3ff4575f4bc91570054b3045dfcafe1cde8de894ca22d6ea877da2b8fbda9df85108d5fef0ca00ec7b779ea4e46d1e4b5608c1a3c849a5bec574a465b405e343601e49c0dede0d978dbf002e8b8c3f94ce710aa012aac0a244af5ea0e6ec083235105a99ad9150927a2085faf541e76ee88c287f6a46e7ea46acba9667735b197ea75a6d1753f55ae3b907cf9b5176eddf4c206783e92b7d1e4f72a0253766349c83d6562d6811d14f58acecd8032e905b7d2f7039d1eefa7a4432158a68c8bda8dfe1aa85de0ab75aab4477ae5034b8843382fe7439b7d278fa5ccb4f2d2709f1aad6822d4cd608e33d544674e041589e488d822cfff2afaf1de9835e585cd66aa6385f723bc2ade38a69950c1da766394315be5e730c64ec3142851a0095ab33f2a4d4c3fceb22851e40c938e29a6faac318387e062484b8cccf8419c766246695e9cca333a97195eb543dfaa6283318b15c1bf71bae00423941e2edf02eda75504732a653b9513c683006780aa63c8b4cd2e2baff4051de05f14b1993f2cde3a8670e54106fde"},"hashes":{"queue":"eb5bc4f0945d8090ef611d5628e5c67bd0e1b5e75e51e30cda725bd533ff04fd","dupes":"2de59ec0a1a8796a9f83363eef6ff6ca22638acaddc4f3e62d3c042bdab0aa68","cvss":"1822a0a12e77d5410cdb88d6269de3e1f3ae333409fefbd68d920d1af1dec672","fabricated":"505256015db4355daf9876ef66293c06fd576ca54d01d7cffe85b109e758ecb8","idor":"d712b67d7bc4cca7ac817a741021d0632ccbfc869eed0a4ec0d3618be5745d9d","jwt":"9e53eb206068de46efd12cd97ce59706eb26face87141a7f120ece11e259efce","chain":"c5463c16febb84727f4535e4a61d305569cd05dbb000ab4ea0b7d267c3ac120d","leak":"2215dedfbc3a3bb0e56188b653ced399757e21d26f0a269d2a7372f46494309c","krampus":"446ce26a7fedd3d4c59ef340580a55b241760482939ddee77c49175b7f98a263"},"bait":"025da0767c5922a5d5f9ca7ad1e25ebb1258b30b00a8cd323fcd8b8e3316649d"};
+
+/* ---------- sha256 (pure JS) ---------- */
+const K=[],HI=[];{let p=2,c=0;const isP=n=>{for(let i=2;i*i<=n;i++)if(n%i==0)return false;return true};
+while(c<64){if(isP(p)){if(c<8)HI.push((Math.pow(p,1/2)*4294967296)|0);K.push((Math.pow(p,1/3)*4294967296)|0);c++}p++}}
+const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+function sha256(bytes){
+  const l=bytes.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(bytes);m[l]=0x80;
+  const dv=new DataView(m.buffer);dv.setUint32(n-4,(l*8)>>>0);dv.setUint32(n-8,Math.floor(l/536870912));
+  const h=HI.slice(),w=new Int32Array(64);
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rr(a,7)^rr(a,18)^(a>>>3))+w[i-7]+(rr(b,17)^rr(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,k]=h;
+    for(let i=0;i<64;i++){
+      const t1=(k+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      k=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+    h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+k)|0}
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v>>>0));return out}
+const te=new TextEncoder(),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
+const H=s=>hex(sha256(te.encode(s)));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BAIT='cw{nice_try_operator}';
+
+
+/* ---------- hmac-sha256, on top of the sha256 above ---------- */
+function hmac(keyBytes,msgBytes){
+  let k=keyBytes;
+  if(k.length>64)k=sha256(k);
+  const ip=new Uint8Array(64),op=new Uint8Array(64);
+  ip.set(k);op.set(k);
+  for(let i=0;i<64;i++){ip[i]^=0x36;op[i]^=0x5c}
+  const inner=sha256(cat(ip,msgBytes));
+  return sha256(cat(op,inner));
+}
+const cat=(a,b)=>{const o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o};
+const b64uEnc=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64uDec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+
+/* ---------- tickets ---------- */
+const R=[
+ {id:'queue',room:'Intake',cat:'Scope',pts:50,hc:5,
+  story:'Seven reports waiting, and the only thing that decides whether you read any of them properly is the scope table. A program that pays for anything pays for everything, so the policy lists what is in and what is not, by asset and by class.',
+  task:'Find the report the policy excludes. Flag: BOUNTY{br-0000}, lowercase.',
+  hint:'Compare the target column of each report against the out-of-scope asset list. Six of the seven targets appear in the in-scope table; one appears in the out-of-scope table instead.',
+  lesson:'Scope is the first filter and the cheapest one. It is also a contract about what you will pay for, not a statement about where an attacker will go — which is the whole point of this queue, and you will see why at the end.'},
+
+ {id:'dupes',room:'Duplicates',cat:'Duplicate triage',pts:150,hc:30,
+  story:'Six reports, sorted the way the queue shows them rather than the way they arrived. Five of them are the same bug described six different ways by six different researchers. Only the first person to report a bug gets paid for it.',
+  task:'Find the earliest report of the duplicated bug. Flag: BOUNTY{br-0000}, lowercase.',
+  hint:'Group by root cause, not by wording: five describe a password-reset token that stays valid after it has been used. One describes session fixation, which is a different bug — and it happens to be the earliest report on the whole list. Find the earliest within the cluster.',
+  lesson:'Duplicates are judged on root cause and arrival time, and the trap here is the one everybody falls into: sorting by timestamp and taking the top row. The earliest report in the queue was not a duplicate at all.'},
+
+ {id:'cvss',room:'Severity',cat:'CVSS v3.1',pts:200,hc:40,
+  story:'Six reports, each with a CVSS vector the researcher supplied and a base score they claim it produces. Researchers inflate scores, sometimes by accident and sometimes because the payout table has a cliff in it. The vector is the claim you can check.',
+  task:'Find the report whose claimed score does not match its own vector. Flag: BOUNTY{br-0000}, lowercase.',
+  hint:'Score each vector yourself with the first.org calculator or the v3.1 formula. Five agree with their claim to the decimal. Watch the one with S:C — a scope change raises the ceiling but it does not do what that researcher wants you to think.',
+  lesson:'A vector is auditable and a score is an assertion. Recompute every score you are asked to pay against, especially near a payout boundary — and remember that S:C is the metric most often set wrongly, in both directions.'},
+
+ {id:'fabricated',room:'Validation',cat:'Report validation',pts:200,hc:40,
+  story:'Six reports with request and response transcripts pasted in as proof. One of them was never run against anything: the transcript was written, not captured. Generated reports are now the largest single category of noise in most programs, and they read beautifully.',
+  task:'Find the report whose own proof contradicts itself. Flag: BOUNTY{br-0000}, lowercase.',
+  hint:'Check each transcript for internal consistency before you check the claim. Compare the request timestamp with the response timestamp. Then look at whether the status line, the Content-Length and the body agree with each other, and whether the CVE cited can apply to the stated stack.',
+  lesson:'Validate the artefact before you validate the finding. A transcript that cannot have happened — a response before its request, a length that does not match the body, a Java CVE against a Python service — tells you what you are dealing with before you spend an hour reproducing it.'},
+
+ {id:'idor',room:'Access Logs',cat:'Log analysis',pts:200,hc:40,
+  story:'A researcher claims one endpoint hands out other customers’ records, and attaches an hour of gateway log. The API inventory lists five endpoints that take an object id. Four of them behave.',
+  task:'Find the endpoint that is actually broken. Flag: BOUNTY{endpoint_name} from the inventory, lowercase.',
+  hint:'For each endpoint, group the log by token and count the distinct object ids that returned 200. An endpoint that is enforcing ownership gives one token exactly one object, or a 403. One endpoint gave a single token a dozen different ids, all 200.',
+  lesson:'The signature of a broken object-level check is one principal successfully reading many objects it should not own. That pattern is also your detection rule: alert on a single token achieving a high distinct-object count on an id-bearing endpoint.'},
+
+ {id:'jwt',room:'Tokens',cat:'Token analysis',pts:250,hc:50,
+  story:'A researcher dumped five tokens they collected and claims they all grant admin. The service config is attached, and so is a signing key that leaked in an earlier report. Four of the five would be thrown out at the door. Every one of them says role admin in the payload, which is worth nothing on its own.',
+  task:'Find the one token the service would actually accept, and name who it authenticates as. Flag: BOUNTY{sub}, the sub claim, lowercase.',
+  hint:'Four checks, all of which must pass: the header alg must be HS256 (alg none is rejected outright), the signature must verify against the leaked key, exp must be in the future relative to the config clock, and aud must equal the configured audience. Use the bench below — it does all four.',
+  lesson:'A claim in a payload is a request, not a grant; only the signature makes it a grant. The four tokens that fail show you the four questions to ask of any token: who signed it, with what algorithm, for which audience, and until when.'},
+
+ {id:'chain',room:'Closed Low',cat:'Chaining',pts:250,hc:50,
+  story:'Five reports already closed as Low or Informational, each correctly scored on its own. Two of them, used together, are a critical. This is the pile that bites programs, because nothing in the queue invites you to read two tickets side by side.',
+  task:'Find the two that chain. Flag: BOUNTY{br-0000+br-0000}, lowercase, lower number first, joined with a plus.',
+  hint:'Look for a primitive and a consumer. One report gives an attacker control of where a redirect points. Another describes a fetcher that only accepts allowlisted hosts — but read its last clause and ask what it does when an allowlisted host answers with a redirect.',
+  lesson:'Severity is a property of a chain, not of a finding. An allowlist that follows redirects is only as strong as every host on it, and an open redirect on an allowlisted host turns a contained SSRF into an arbitrary one. Re-read your closed Low pile after every new report.'},
+
+ {id:'leak',room:'Key Dump',cat:'Verification',pts:150,hc:30,
+  story:'Five API keys pulled out of a shipped JavaScript bundle. The program’s own answer is that these were all rotated months ago, and the revocation list is attached to prove it. The revocation list stores hashes, not keys.',
+  task:'Find the key that was never actually revoked. Flag: BOUNTY{key_name}, the name from the bundle, lowercase.',
+  hint:'Hash each key value with SHA-256 and look for it in the revocation list. Four are there. One is not, which means it is still live — and that is the finding, not the five keys in the bundle.',
+  lesson:'Verify the remediation, not just the report. "We rotated those" is a claim with a cheap test attached, and a revocation list of hashes is exactly the artefact that lets you run it without either side handling a live secret.'},
+
+ {id:'krampus',room:'Post-mortem',cat:'Final',pts:450,hc:80,
+  story:'The program post-mortem is sealed on the triage console. It opens with three things only somebody who worked the whole queue would hold: the report that got paid, the endpoint that was really broken, and the key that was never rotated.',
+  task:'Unseal it with those three, joined with slashes, all lowercase and in that order. Then submit the final flag.',
+  hint:'Shape of the seal key: br-0000/endpoint_name/key_name. No BOUNTY{} wrappers, no spaces, in the order given in the task.',
+  lesson:'Read the whole post-mortem. The queue was the attack surface, and the finding that mattered was closed correctly, by the policy, in four minutes — by you.'}
+];
+const MAX=R.reduce((s,r)=>s+r.pts,0);
+
+/* ---------- state ---------- */
+let S={solved:{},hints:{},start:0};
+try{const v=JSON.parse(localStorage.getItem('kb-state')||'null');if(v&&v.solved)S=Object.assign(S,v)}catch(e){}
+if(!S.start)S.start=Date.now();
+const save=()=>{try{localStorage.setItem('kb-state',JSON.stringify(S))}catch(e){}};save();
+let cur=R.some(r=>r.id===location.hash.slice(1))?location.hash.slice(1):'queue';
+const score=()=>R.reduce((s,r)=>s+(S.solved[r.id]?r.pts-(S.hints[r.id]?r.hc:0):0),0);
+
+/* ---------- SLA clock ---------- */
+const clock=document.getElementById('sClock');
+const tick=()=>{if(S.solved.krampus){clock.textContent='Queue clear';return}
+  const left=Math.max(0,120*60*1000-(Date.now()-S.start)),s=Math.floor(left/1000);
+  clock.textContent=left?`${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:'SLA breached';};
+tick();setInterval(tick,1000);
+
+/* ---------- ticket board ---------- */
+const board=document.getElementById('board'),chips=document.getElementById('chips');
+function drawBoard(){
+  let s=`<defs><linearGradient id="tk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--t1)"/><stop offset="1" stop-color="var(--t2)"/></linearGradient></defs>`;
+  s+=R.map((r,i)=>{const x=12+(i%3)*196,y=10+Math.floor(i/3)*166,done=!!S.solved[r.id],on=r.id===cur,cx=x+91,words=r.room.split(' ');
+    return `<g class="tkt" tabindex="0" role="button" data-id="${r.id}" aria-label="${esc(r.room)}, ${esc(r.cat)}, ${r.pts} points${done?', triaged':', open'}">
+    <rect x="${x+4}" y="${y+6}" width="182" height="144" rx="3" fill="#000" opacity=".45"/>
+    <rect class="face" x="${x}" y="${y}" width="182" height="144" rx="3" fill="url(#tk)" stroke="${on?'var(--birch)':'#050408'}" stroke-width="${on?7:3}"/>
+    <rect x="${x}" y="${y}" width="8" height="144" rx="3" fill="${done?'#2fbf86':'#c3182a'}"/>
+    ${[0,1,2,3,4,5,6].map(k=>`<circle cx="${x+182}" cy="${y+16+k*19}" r="2.6" fill="#000" opacity=".22"/>`).join('')}
+    <circle class="${done?'':'open'}" cx="${x+156}" cy="${y+26}" r="6" fill="${done?'#2fbf86':'#ff3b4d'}" stroke="#050408" stroke-width="1.5"/>
+    <text x="${x+156}" y="${y+45}" text-anchor="middle" font-size="9" letter-spacing="1" style="fill:var(--tsub)">${done?'DONE':'OPEN'}</text>
+    ${words.map((w,k)=>`<text x="${cx}" y="${y+60+k*21-(words.length-1)*10}" text-anchor="middle" font-size="18" font-weight="600" style="fill:var(--tink)">${esc(w)}</text>`).join('')}
+    <text x="${cx}" y="${y+104}" text-anchor="middle" font-size="13" style="fill:var(--tsub)">${esc(r.cat)}</text>
+    <text x="${cx}" y="${y+124}" text-anchor="middle" font-size="13" style="fill:var(--tsub)">${r.pts} pts</text>
+    ${done?`<text x="${cx+6}" y="${y+140}" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--ok);font-family:Georgia,serif" transform="rotate(-6 ${cx} ${y+134})">TRIAGED</text>`:''}
+    </g>`}).join('');
+  board.innerHTML=s;
+  chips.innerHTML=R.map(r=>`<button class="chip${S.solved[r.id]?' done':''}" role="tab" data-id="${r.id}" aria-current="${r.id===cur}">${esc(r.room)}</button>`).join('');
+  document.getElementById('sPts').textContent=score();document.getElementById('sMax').textContent=MAX;
+  document.getElementById('sBox').textContent=R.filter(r=>S.solved[r.id]).length+'/9';
+}
+const go=id=>{cur=id;history.replaceState(null,'','#'+id);drawBoard();drawFile();document.getElementById('file').scrollIntoView({block:'start',behavior:'smooth'})};
+board.addEventListener('click',e=>{const g=e.target.closest('.tkt');if(g)go(g.dataset.id)});
+board.addEventListener('keydown',e=>{const g=e.target.closest('.tkt');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id)});
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(R.some(r=>r.id===id)&&id!==cur)go(id)});
+
+/* ---------- evidence ---------- */
+const COPY={};
+const copyBtn=(id,label,text)=>{COPY[id]=text;return `<button class="b g s" data-copy="${id}" data-l="${label}">${label}</button>`};
+const ev=(t,b,c)=>`<div class="ev"><h3><span>${t}</span>${c||''}</h3>${b}</div>`;
+const sevCls=s=>({Critical:'c',High:'h',Medium:'m',Low:'l',Informational:'i'}[s]||'i');
+const sev=s=>`<span class="sev ${sevCls(s)}">${esc(s)}</span>`;
+const logTxt=D.idor.log.map(r=>`${r[0]}  ${r[1]}  ${r[2].padEnd(4)} ${r[3].padEnd(30)} ${r[4]}  ${r[5]}`).join('\n');
+const tokTxt=D.jwt.toks.map(t=>`${t[0]}  ${t[1]}`).join('\n\n');
+const E={
+ queue:()=>ev('Program policy &mdash; in scope',`<table class="stack"><thead><tr><th>Asset</th><th>Notes</th></tr></thead><tbody>${D.queue.in.map(a=>`<tr><td class="n">${esc(a[0])}</td><td>${esc(a[1])}</td></tr>`).join('')}</tbody></table>`)+
+   ev('Program policy &mdash; out of scope',`<table class="stack"><thead><tr><th>Asset or class</th><th>Why</th></tr></thead><tbody>${D.queue.out.map(a=>`<tr><td class="n">${esc(a[0])}</td><td>${esc(a[1])}</td></tr>`).join('')}</tbody></table>`)+
+   ev('Open queue',`<div class="scroll"><table class="stack"><thead><tr><th>Report</th><th>Target</th><th>Summary</th><th>Claimed</th></tr></thead><tbody>${D.queue.rows.map(r=>`<tr><td class="n">${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${sev(r[3])}</td></tr>`).join('')}</tbody></table></div>`),
+ dupes:()=>ev('Queue, as the console sorts it (by severity, then report number)',`<div class="scroll"><table class="stack"><thead><tr><th>Report</th><th>Filed</th><th>Claimed</th><th>Title</th><th>Researcher’s description</th></tr></thead><tbody>${D.dupes.rows.map(r=>`<tr><td class="n">${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${sev(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`).join('')}</tbody></table></div>`)+
+   `<div class="memo"><b>Program rule.</b> The first report of a given root cause is paid. Every later report of the same root cause is closed as a duplicate of it, whatever severity the later researcher claimed.</div>`,
+ cvss:()=>ev('Claimed severities',`<div class="scroll"><table class="stack"><thead><tr><th>Report</th><th>CVSS v3.1 vector</th><th>Claimed base score</th></tr></thead><tbody>${D.cvss.rows.map(r=>`<tr><td class="n">${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td class="r">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`,copyBtn('c','Copy vectors',D.cvss.rows.map(r=>r[0]+'  '+r[1]+'  claimed '+r[2]).join('\n')))+
+   `<div class="memo"><b>Payout table.</b> 9.0 and above is Critical and pays 4,000. 7.0 to 8.9 is High and pays 1,200. The cliff between those two bands is the single most disputed number in this program.</div>`,
+ fabricated:()=>ev('Submitted transcripts',`<div class="scroll"><table class="stack"><thead><tr><th>Report</th><th>Target</th><th>Request</th><th>Request sent</th><th>Response at</th><th>Status</th><th>Header</th><th>Body</th><th>Also claims</th></tr></thead><tbody>${D.fabricated.rows.map(r=>`<tr><td class="n">${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td class="n">${esc(r[3])}</td><td class="n">${esc(r[4])}</td><td class="n">${esc(r[5])}</td><td class="n">${esc(r[6])}</td><td><code>${esc(r[7])}</code></td><td>${esc(r[8])}</td></tr>`).join('')}</tbody></table></div>`)+
+   `<div class="memo"><b>Stack, for reference.</b> <code>api.northpole.example</code> is Python and FastAPI behind nginx. There is no JVM anywhere in the estate.</div>`,
+ idor:()=>ev('API inventory',`<table class="stack"><thead><tr><th>Name</th><th>Route</th><th>Purpose</th></tr></thead><tbody>${D.idor.inv.map(i=>`<tr><td class="n">${esc(i[0])}</td><td class="n">${esc(i[1])}</td><td>${esc(i[2])}</td></tr>`).join('')}</tbody></table>`)+
+   ev('Gateway access log',`<pre class="tall">${esc(logTxt)}</pre>`,copyBtn('l','Copy log',logTxt)),
+ jwt:()=>ev('Service configuration',`<table class="stack"><tbody><tr><td>Accepted algorithms</td><td class="n">${esc(D.jwt.cfg.accepts)}</td></tr><tr><td>Signing key id</td><td class="n">${esc(D.jwt.cfg.key_id)}</td></tr><tr><td>Key leaked in BR-1016</td><td class="n"><code>${esc(D.jwt.cfg.leaked_key)}</code></td></tr><tr><td>Required audience</td><td class="n">${esc(D.jwt.cfg.audience)}</td></tr><tr><td>Clock at review</td><td class="n">${esc(D.jwt.cfg.now_h)} (epoch ${D.jwt.cfg.now})</td></tr></tbody></table>`)+
+   ev('Submitted tokens',`<pre class="wrap tall">${esc(tokTxt)}</pre>`,copyBtn('t','Copy tokens',tokTxt))+
+   ev('Bench a token',`<div class="flag" style="margin-top:0"><input id="jin" placeholder="paste one token" autocomplete="off" spellcheck="false" aria-label="Token to verify"><button class="b g" id="jgo">Decode and verify</button></div><p class="msg" id="jmsg"></p><pre class="wrap" id="jout" hidden></pre>`),
+ chain:()=>ev('Closed as Low or Informational',`<div class="scroll"><table class="stack"><thead><tr><th>Report</th><th>Closed as</th><th>Title</th><th>Triager’s note</th></tr></thead><tbody>${D.chain.rows.map(r=>`<tr><td class="n">${esc(r[0])}</td><td>${sev(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>`)+
+   `<div class="memo"><b>Avatar fetcher, as documented.</b> The service fetches a user-supplied image URL server-side. The host must appear on the allowlist, which contains <code>www.northpole.example</code>, <code>toys.northpole.example</code> and two CDN hosts. Redirects are followed, up to three hops.</div>`,
+ leak:()=>ev('Keys found in the shipped bundle',`<table class="stack"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>${D.leak.keys.map(k=>`<tr><td class="n">${esc(k[0])}</td><td class="n"><code>${esc(k[1])}</code></td></tr>`).join('')}</tbody></table>`,copyBtn('k','Copy keys',D.leak.keys.map(k=>k[0]+'  '+k[1]).join('\n')))+
+   ev(`Revocation list (SHA-256 of each revoked key, ${D.leak.revoked.length} entries)`,`<pre class="wrap">${esc(D.leak.revoked.join('\n'))}</pre>`,copyBtn('r','Copy list',D.leak.revoked.join('\n')))+
+   ev('Hash a key',`<div class="flag" style="margin-top:0"><input id="hin" placeholder="paste one key value" autocomplete="off" spellcheck="false" aria-label="Key to hash"><button class="b g" id="hgo">Hash and check</button></div><p class="msg" id="hmsg"></p>`),
+ krampus:()=>ev('Sealed post-mortem',`<pre class="wrap tall">${esc(D.krampus.sealed)}</pre>`,copyBtn('s','Copy',D.krampus.sealed))+
+   ev('Unseal it',`<div class="flag" style="margin-top:0"><input id="sealkey" placeholder="br-0000/endpoint_name/key_name" autocomplete="off" spellcheck="false" aria-label="Seal key"><button class="b" id="unseal">Unseal</button></div><p class="msg" id="sealmsg"></p><pre class="wrap" id="sealout" hidden></pre>`)
+};
+
+/* ---------- ticket view ---------- */
+const file=document.getElementById('file');
+function drawFile(){
+  const r=R.find(x=>x.id===cur),done=!!S.solved[r.id],hinted=!!S.hints[r.id];
+  file.innerHTML=`<h2>${esc(r.room)}</h2>
+  <div class="meta"><span>Category <b>${esc(r.cat)}</b></span><span>Worth <b>${r.pts} pts</b></span><span>Status <b>${done?'Triaged':'Open'}</b></span></div>
+  <p class="story">${esc(r.story)}</p><p class="task"><b>Task.</b> ${esc(r.task)}</p>
+  ${E[r.id]()}
+  <form class="flag" id="ff"><input id="fi" placeholder="BOUNTY{...}" autocomplete="off" spellcheck="false" aria-label="Flag" ${done?'disabled value="Ticket triaged"':''}><button class="b" ${done?'disabled':''}>Submit flag</button></form>
+  <p class="msg" id="fm"></p>
+  ${done?`<div class="lesson"><b>Debrief.</b> ${esc(r.lesson)}</div>`:''}
+  <div class="hint">${hinted||done?'':`<button class="b g" id="hb">Reveal hint (costs ${r.hc} pts)</button>`}</div>
+  ${hinted?`<div class="hintbox"><b>Hint.</b> ${esc(r.hint)}</div>`:''}`;
+  wire(r);
+}
+function wire(r){
+  document.getElementById('ff').addEventListener('submit',e=>{e.preventDefault();
+    const v=document.getElementById('fi').value.trim().toLowerCase(),m=document.getElementById('fm');if(!v)return;
+    if(H(v)===D.hashes[r.id]){S.solved[r.id]=Date.now();save();tick();drawBoard();drawFile();
+      const f=document.getElementById('fm');f.className='msg ok';f.textContent=`Confirmed. ${r.room} triaged.`}
+    else{m.className='msg no';m.textContent=H(v)===D.bait?'That string was pasted into a report body by somebody hoping a triager would submit it without reading. It is not a finding.':'Negative. Not the flag for this ticket.'}});
+  const hb=document.getElementById('hb');if(hb)hb.addEventListener('click',()=>{S.hints[r.id]=true;save();drawBoard();drawFile()});
+  file.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(COPY[b.dataset.copy]);b.textContent='Copied'}catch(e){b.textContent='Copy blocked; select by hand'}
+    setTimeout(()=>b.textContent=b.dataset.l,1600)}));
+  if(r.id==='jwt')wireJwt();
+  if(r.id==='leak')wireHash();
+  if(r.id==='krampus')wireFinal();
+}
+function wireJwt(){
+  const run=()=>{const t=document.getElementById('jin').value.trim(),m=document.getElementById('jmsg'),po=document.getElementById('jout');
+    const p=t.split('.');
+    if(p.length!==3){m.className='msg no';m.textContent='A JWT has three dot-separated parts.';po.hidden=true;return}
+    let hd,pl;
+    try{hd=JSON.parse(new TextDecoder().decode(b64uDec(p[0])));pl=JSON.parse(new TextDecoder().decode(b64uDec(p[1])))}
+    catch(e){m.className='msg no';m.textContent='Header or payload is not valid base64url JSON.';po.hidden=true;return}
+    const cfg=D.jwt.cfg,fail=[];
+    if(hd.alg!=='HS256')fail.push(`alg is ${hd.alg}, service accepts HS256 only`);
+    else{
+      const want=b64uEnc(hmac(te.encode(cfg.leaked_key),te.encode(p[0]+'.'+p[1])));
+      if(want!==p[2])fail.push('signature does not verify against the leaked key');
+    }
+    if(!(pl.exp>cfg.now))fail.push(`exp ${pl.exp} is not after the review clock ${cfg.now}`);
+    if(pl.aud!==cfg.audience)fail.push(`aud is "${pl.aud}", service requires "${cfg.audience}"`);
+    po.hidden=false;po.textContent='header  '+JSON.stringify(hd)+'\npayload '+JSON.stringify(pl);
+    if(fail.length){m.className='msg no';m.textContent='Rejected: '+fail.join('; ')+'.'}
+    else{m.className='msg ok';m.textContent=`Accepted. This token authenticates as "${pl.sub}".`}};
+  document.getElementById('jgo').addEventListener('click',run);
+  document.getElementById('jin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+}
+function wireHash(){
+  const run=()=>{const v=document.getElementById('hin').value.trim(),m=document.getElementById('hmsg');
+    if(!v){m.className='msg no';m.textContent='Paste a key value first.';return}
+    const h=H(v),hit=D.leak.revoked.includes(h);
+    m.className=hit?'msg ok':'msg no';
+    m.textContent=hit?`${h.slice(0,16)}... is on the revocation list. This key really was rotated.`
+                     :`${h.slice(0,16)}... is NOT on the revocation list. This key is still live.`};
+  document.getElementById('hgo').addEventListener('click',run);
+  document.getElementById('hin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+}
+function wireFinal(){
+  const run=()=>{const key=document.getElementById('sealkey').value.trim().toLowerCase(),c=unhex(D.krampus.sealed),out=new Uint8Array(c.length);
+    for(let i=0;i<c.length;i+=32){const k=sha256(te.encode(key+'|'+(i/32)));for(let j=0;j<32&&i+j<c.length;j++)out[i+j]=c[i+j]^k[j]}
+    const txt=new TextDecoder().decode(out),m=document.getElementById('sealmsg'),po=document.getElementById('sealout');
+    if(txt.startsWith('KRAMPUS BOUNTY')){m.className='msg ok';m.textContent='Post-mortem unsealed.';po.hidden=false;po.textContent=txt}
+    else{m.className='msg no';m.textContent='Seal holds. Wrong key.';po.hidden=true}};
+  document.getElementById('unseal').addEventListener('click',run);
+  document.getElementById('sealkey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+}
+
+/* ---------- reset and theme ---------- */
+document.getElementById('reset').addEventListener('click',()=>{
+  if(!confirm('Clear every triaged ticket, hint and the SLA clock in this browser?'))return;
+  S={solved:{},hints:{},start:Date.now()};save();tick();drawBoard();drawFile()});
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement,now=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.dataset.theme=now==='dark'?'light':'dark'});
+
+drawBoard();drawFile();
+</script>
+</body>
+</html>
