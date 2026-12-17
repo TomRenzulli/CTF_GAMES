@@ -362,10 +362,57 @@ re-solved independently (9/9), with answer uniqueness checked explicitly: one ex
 anagram, one BPM-and-key match, one failing check digit, one unsigned verse. Answer key is
 **not** in the repo.
 
+Fifth theme CTF is **Krampus Protocol** (`theme_ctfs/krampus-protocol.html`) — an
+OT/ICS incident across 9 stations (`COAL{...}` flags, 1,850 pts, 2.5-hour clock): the
+workshop is a plant with kilns, pressure vessels, light curtains and a sleigh bay, and
+Krampus has spent eleven weeks switching its protections off. Stations: `intake`/`alarms`/
+`setpoint`/`historian`/`firmware`/`ladder`/`network`/`sleigh`/`krampus`, covering Modbus
+holding registers decoded to ASCII, alarm-suppression triage, Safety/Reliability/
+Performance classification of management-of-change records, historian replay detection,
+firmware hash vs vendor manifest, control-logic review of a latched override, Purdue-level
+egress and XOR-checksum tampering, with a chained final. Same engine as the others:
+client-side SHA-256 grading against `D.hashes`, progress in `localStorage` key `kp-state`,
+system fonts only.
+
+**On the theme.** Santa Claus, Saint Nicholas, Krampus, elves, the naughty/nice list and
+the eight reindeer of the 1823 poem *A Visit from St. Nicholas* are all public domain.
+**Do not add** Rudolph (Montgomery Ward 1939, still enforced), the Grinch, Frosty or Elf
+on the Shelf — those are live IP, and the first is the easy mistake to make. Nothing in
+the page is a real character, song or film.
+
+**Per-file hazards.** The `intake` register table and its decoded message must stay in
+step: the registers *are* the message, two ASCII bytes to a 16-bit word, so changing the
+prose means regenerating the table. The `historian` answer is a block of twelve samples
+repeated **byte for byte** from the hour above it — reformatting, rounding or re-rendering
+those numbers destroys the puzzle. Every `sleigh` sentence carries an XOR checksum over
+the text between `$` and `*`; **edit any sentence and all 24 checksums must be
+recomputed**, and exactly one must then still be wrong. The sealed finale is XOR against a
+SHA-256 keystream keyed on the `setpoint`, `ladder` and `sleigh` answers joined with
+slashes, in that order, lowercase — so changing any of those three means regenerating
+`D.krampus.sealed` (the key itself is in the organizer key, not here).
+`COAL{happy_holidays_operator}`, planted in an operator comment in the alarm log, is a
+deliberate decoy — the grader calls it out by name.
+
+Puzzle data was machine-generated, then re-solved by an independent script (9/9) with
+**answer uniqueness asserted, not assumed**: 1 of 3 disabled alarms never re-enabled, a
+single Safety-vertex change that is also the only self-approved one, exactly 1 repeated
+12-sample window across 8 tags, 1 hash mismatch against 1 unlisted-version distractor,
+1 latched override against 3 timer-bounded ones, 1 Level-1 device egressing of 5, and 1
+failing checksum of 24. The page's own JS was then run under node to confirm it grades all
+nine and rejects 7 near-miss decoys. Answer key is **not** in the repo.
+
+**Guessability, honestly.** Seven of the nine answers are items visible in the evidence (a
+tag, an asset id, a waypoint), so the work is deciding *which* — not finding a hidden
+string. With client-side grading and no wrong-answer penalty, a determined player can
+brute-force from the candidate list. That is the same accepted weakness the 2026-12-13
+security audit recorded for the whole drop-in pattern; `historian` was widened from 4 tags
+to 8 to blunt the worst case. Fine for honour-system club training, disqualifying for a
+scored event.
+
 ### Header
 The brand text in the top-left is an `<a href="/">` (`.brand` class) — the home button.
 Each template carries its own copy of the header markup, so a header change means editing
-all four (`HEADER_HTML` is currently unused/dead code).
+all of them (`HEADER_HTML` is currently unused/dead code).
 
 ### Session signing key (do not revert)
 `app.secret_key` comes from `_load_secret_key()`: `CTF_SECRET_KEY` env var →

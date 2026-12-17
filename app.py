@@ -1723,6 +1723,21 @@ THEME_CTFS = [
         "same_tab": True,
     },
     {
+        # Seasonal: sits here through December so it is the first thing players meet
+        # after Foundations. Move it below brass-mask in January.
+        "slug": "krampus-protocol",
+        "title": "Krampus Protocol",
+        "tagline": "Nine stations. Eleven weeks inside. The list was never the target.",
+        "blurb": "An OT/ICS incident on the busiest night of the year &mdash; the workshop "
+                 "is a plant with kilns, pressure vessels, light curtains and a sleigh bay, "
+                 "and somebody has been switching its protections off one at a time. Modbus "
+                 "registers, alarm suppression, Safety/Reliability/Performance triage, "
+                 "historian replay, firmware hash verification, control-logic review, "
+                 "Purdue-level egress and checksum tampering, against a 2.5-hour clock. "
+                 "<b>COAL{...}</b> flags, 1,850 points, progress saved in your browser.",
+        "file": "krampus-protocol.html",
+    },
+    {
         "slug": "alpha-fox-zero",
         "title": "Protocol: Alpha Fox Zero",
         "tagline": "Nine rooms. One guest. Get off the grid.",

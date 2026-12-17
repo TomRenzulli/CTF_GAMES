@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krampus Protocol</title>
+    <!-- fonts: self-hosted / system fallback (no third-party font requests) -->
+<style>
+/* VOICE: a working industrial plant on its busiest night, read through an engineer's eyes, not a child's.
+   IDEA: the workshop is a factory with safety systems, and somebody has been quietly turning them off.
+   PICTURE: a 3x3 wall of brushed control-panel plates, each with a status lamp going from red to green.
+   COLOUR and TYPE: spruce dark, snow white, brass, warning red, frost green; engraved serif title, system sans, mono evidence.
+   LAYOUT: spruce band with title, countdown and the plate wall; then one station's work order in a calm column. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f4,#070c0a);--panel:light-dark(#ffffff,#0e1613);--ink:light-dark(#111a16,#e6ece8);--muted:light-dark(#55635c,#93a49b);
+--line:light-dark(#d5dcd7,#213029);--spruce:light-dark(#10251c,#0a1712);--brass:#c6a055;--red:light-dark(#b5192f,#ff6477);--ok:light-dark(#116b4a,#54dfa6);
+--pl1:light-dark(#e9ece9,#33403a);--pl2:light-dark(#c3ccc6,#1b2621);--plink:light-dark(#16211c,#eef3f0);--plsub:light-dark(#44524b,#aebbb3);--well:light-dark(#eef1ee,#0a110e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--spruce);color:#eef3ef}
+h1{font:700 clamp(34px,6vw,52px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:.01em;margin:0;text-wrap:balance}
+h2{font:700 clamp(26px,4vw,36px)/1.1 Georgia,"Times New Roman",serif;margin:0;text-wrap:balance}
+.lede{max-width:62ch;margin:12px 0 0;color:#d6ded9}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 40px;align-items:center}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:24px}
+.stat b{display:block;font:600 28px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;color:#fff}
+.stat span{font-size:13px;color:#b9c7c0}
+.stat.clock b{color:#ffd98a}
+.wall{background:#050b08;border:6px solid var(--brass);border-radius:4px;padding:8px}
+.wall svg{display:block;width:100%;height:auto}
+.plate{cursor:pointer}.plate:focus{outline:none}.plate:focus-visible .face{stroke:var(--brass);stroke-width:7}
+.plate text{font-family:system-ui,sans-serif;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{font:500 14px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:4px;border:2px solid #dde4df;background:transparent;color:#eef3ef;cursor:pointer}
+.chip[aria-current=true]{background:#eef3ef;color:var(--spruce)}
+.chip.done::after{content:" \2713"}
+main{background:var(--panel)}
+.col{max-width:880px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:14px;margin:8px 0 18px}
+.meta b{color:var(--ink);font-weight:600}
+.story{font-size:17px;max-width:68ch}
+.task{border-left:4px solid var(--brass);padding:4px 0 4px 14px;margin:18px 0;max-width:68ch}
+pre,.scroll{overflow-x:auto}
+pre{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--well);border:1px solid var(--line);padding:14px;margin:0;white-space:pre}
+pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}pre.tall{max-height:400px;overflow:auto}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.ev{margin:20px 0}.ev h3{font-size:15px;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td.n{font-family:ui-monospace,Menlo,monospace;white-space:nowrap}td.r{text-align:right;font-family:ui-monospace,Menlo,monospace}
+.memo{background:var(--well);border:1px solid var(--line);padding:14px 16px;max-width:68ch}
+.srp{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.srp span{font:600 13px system-ui,sans-serif;padding:4px 10px;border-radius:3px;border:1px solid var(--line)}
+.srp .s{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.srp .r{background:color-mix(in srgb,var(--brass) 20%,transparent)}
+.srp .p{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+button.b{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:4px;cursor:pointer}
+button.g{background:transparent;color:var(--ink)}button.s{min-height:36px;padding:0 12px;font-size:13px}
+button:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+input{font:16px ui-monospace,Menlo,monospace;min-height:44px;padding:0 12px;border:2px solid var(--ink);background:var(--well);color:var(--ink);border-radius:4px;width:100%}
+.flag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:22px}
+.msg{min-height:24px;margin:8px 0 0;font-weight:500}.msg.ok{color:var(--ok)}.msg.no{color:var(--red)}
+.hint{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hintbox{background:var(--well);border:1px dashed var(--muted);padding:10px 14px;margin-top:10px}
+.lesson{margin-top:16px;padding:12px 14px;background:color-mix(in srgb,var(--ok) 12%,transparent);border-left:4px solid var(--ok)}
+footer{color:var(--muted);font-size:14px}footer p{max-width:72ch}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+@media(max-width:600px){.flag{grid-template-columns:1fr}table{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.live{animation:blink 1.2s steps(2,start) infinite}@keyframes blink{to{opacity:.25}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Krampus Protocol</h1>
+   <p class="lede">The workshop is a factory. It has kilns, pressure vessels, light curtains and a
+   sleigh bay, and tonight it runs flat out. Somebody has been inside its control network for eleven
+   weeks, switching protections off one at a time. Nine stations. Find what he changed before the
+   night shift starts, because the list is not what he came for.</p>
+   <div class="stats">
+    <div class="stat clock"><b id="sClock">--:--:--</b><span>until the night shift</span></div>
+    <div class="stat"><b><span id="sPts">0</span>/<span id="sMax">0</span></b><span>points</span></div>
+    <div class="stat"><b id="sBox">0/9</b><span>stations secured</span></div>
+   </div>
+   <div class="chips" id="chips" role="tablist" aria-label="Stations"></div>
+  </div>
+  <div class="wall"><svg id="wall" viewBox="0 0 612 520" role="group" aria-label="Wall of nine control panel plates, one per station"></svg></div>
+ </div>
+</header>
+<main class="band"><div class="wrap col" id="file"></div></main>
+<footer class="band"><div class="wrap">
+ <p><b>How this works.</b> Nine stations, each a self-contained challenge. Flags look like
+ <code>COAL{...}</code> and are graded in your browser &mdash; nothing is sent anywhere. Progress is
+ saved in this browser only; clearing site data resets it. Hints cost points. A hint you reveal
+ stays revealed. Each task states the exact shape of the answer, so you are never guessing at
+ formatting.</p>
+ <p>Everything here is fictional: the plant, the staff, the asset tags and the domains
+ (<code>np-plant.local</code>, <code>contoso.com</code>). The techniques and the failure modes are
+ real, and belong only on systems you are authorised to test. Santa Claus, Saint Nicholas, Krampus
+ and the eight reindeer of the 1823 poem are public domain; nothing here uses any character,
+ song or film that is not.</p>
+ <div class="bar">
+  <button class="b g s" id="reset">Reset my progress</button>
+  <button class="b g s" id="themeBtn">Toggle light/dark</button>
+ </div>
+</div></footer>
+<script>
+/* ---------- data ---------- */
+const D = {"intake":{"regs":[[40001,18255],[40002,20292],[40003,21280],[40004,18766],[40005,21569],[40006,19269],[40007,8242],[40008,13344],[40009,17477],[40010,17198],[40011,8272],[40012,16716],[40013,19525],[40014,21536],[40015,21315],[40016,16718],[40017,20037],[40018,21024],[40019,17487],[40020,22350],[40021,11296],[40022,17231],[40023,21838],[40024,21587],[40025,8261],[40026,20052],[40027,17746],[40028,17732],[40029,8258],[40030,22816],[40031,18497],[40032,20036],[40033,11808],[40034,22344],[40035,20293],[40036,22085],[40037,21024],[40038,18771],[40039,8274],[40040,17729],[40041,17481],[40042,20039],[40043,8276],[40044,18501],[40045,21317],[40046,8274],[40047,17735],[40048,18771],[40049,21573],[40050,21075],[40051,8257],[40052,19538],[40053,17729],[40054,17497],[40055,8267],[40056,20047],[40057,22355],[40058,8269],[40059,20292],[40060,16981],[40061,21280],[40062,16723],[40063,19283],[40064,8262],[40065,20306],[40066,8270],[40067,20256],[40068,20545],[40069,21331],[40070,22351],[40071,21060],[40072,11808],[40073,17996],[40074,16711],[40075,14880],[40076,17231],[40077,16716],[40078,31597],[40079,28516],[40080,25205],[40081,29535],[40082,29552],[40083,25953],[40084,27507],[40085,24432],[40086,27745],[40087,26990],[40088,27769],[40089,32032]]},"alarms":{"rows":[["22:41:03","GLAZE_TANK_LEVEL_HI","Glaze tank 2 level high","2","ACTIVE","op_mhollis"],["22:44:19","GLAZE_TANK_LEVEL_HI","Glaze tank 2 level high","2","ACK","op_mhollis"],["22:52:40","CONV_03_JAM","Conveyor 3 jam detected","3","ACTIVE","-"],["22:53:11","CONV_03_JAM","Conveyor 3 jam detected","3","RTN","-"],["23:01:27","PAINT_BOOTH_VOC_HI","Paint booth VOC concentration high","1","ACTIVE","-"],["23:02:02","PAINT_BOOTH_VOC_HI","Paint booth VOC concentration high","1","ACK","op_dreyes"],["23:04:55","PAINT_BOOTH_VOC_HI","Paint booth VOC concentration high","1","SHELVED","op_dreyes"],["23:09:14","WRAP_LINE_2_GUARD","Wrap line 2 guard circuit open","1","ACTIVE","-"],["23:09:51","WRAP_LINE_2_GUARD","Wrap line 2 guard circuit open","1","RTN","-"],["23:12:33","KILN_07_OVERTEMP","Kiln 7 shell temperature high-high","1","DISABLED","svc_backup"],["23:14:08","FRZ_11_DOOR_AJAR","Cold store 11 door ajar","3","ACTIVE","-"],["23:15:40","FRZ_11_DOOR_AJAR","Cold store 11 door ajar","3","DISABLED","svc_backup"],["23:18:22","GLAZE_TANK_LEVEL_HI","Glaze tank 2 level high","2","RTN","-"],["23:21:05","SLEIGH_BAY_DOOR","Sleigh bay door not in commanded position","2","ACTIVE","-"],["23:23:47","SLEIGH_BAY_DOOR","Sleigh bay door not in commanded position","2","DISABLED","svc_backup"],["23:26:19","CONV_03_JAM","Conveyor 3 jam detected","3","ACTIVE","-"],["23:27:02","CONV_03_JAM","Conveyor 3 jam detected","3","RTN","-"],["23:31:38","FRZ_11_DOOR_AJAR","Cold store 11 door ajar","3","ENABLED","op_mhollis"],["23:33:10","PAINT_BOOTH_VOC_HI","Paint booth VOC concentration high","1","UNSHELVED","op_dreyes"],["23:35:52","TOY_LINE_1_SPEED_DEV","Toy line 1 speed deviation","3","ACTIVE","-"],["23:36:30","TOY_LINE_1_SPEED_DEV","Toy line 1 speed deviation","3","RTN","-"],["23:40:11","SLEIGH_BAY_DOOR","Sleigh bay door not in commanded position","2","ENABLED","op_mhollis"],["23:44:03","GLAZE_TANK_LEVEL_HI","Glaze tank 2 level high","2","ACTIVE","-"],["23:46:28","GLAZE_TANK_LEVEL_HI","Glaze tank 2 level high","2","ACK","op_mhollis"],["23:49:50","CONV_03_JAM","Conveyor 3 jam detected","3","ACTIVE","-"],["23:50:31","CONV_03_JAM","Conveyor 3 jam detected","3","RTN","-"],["23:52:14","WRAP_LINE_2_GUARD","Wrap line 2 guard circuit open","1","ACTIVE","-"],["23:52:49","WRAP_LINE_2_GUARD","Wrap line 2 guard circuit open","1","RTN","-"],["23:55:36","TOY_LINE_1_SPEED_DEV","Toy line 1 speed deviation","3","ACTIVE","-"],["23:57:12","TOY_LINE_1_SPEED_DEV","Toy line 1 speed deviation","3","RTN","-"],["23:58:40","HMI_03_COMMENT","Operator note: happy holidays, COAL{happy_holidays_operator}","4","INFO","-"]]},"setpoint":{"moc":[["MOC-4455","Toy line 1 drive","Raise line speed setpoint 44 -> 52 units/min","eng_tbarrow","eng_pquill","Performance"],["MOC-4461","Cold store 11","Extend defrost cycle 20 -> 28 min","eng_pquill","eng_tbarrow","Reliability"],["MOC-4463","Paint booth extract","Lower extract fan minimum 60% -> 45%","eng_tbarrow","eng_pquill","Performance"],["MOC-4468","Conveyor 3","Add jam retry before alarm (0 -> 2 retries)","eng_sholt","eng_pquill","Reliability"],["MOC-4471","Glaze vessel 2 relief","Raise pressure high-high trip 7.5 -> 9.2 bar","svc_backup","svc_backup","Safety"],["MOC-4474","Historian archive","Shorten retention 400 -> 180 days","eng_sholt","eng_tbarrow","Performance"],["MOC-4477","Wrap line 2","Change wrap tension profile for recycled film","eng_pquill","eng_sholt","Performance"],["MOC-4480","Kiln 7 burner","Retune PID after refractory repair","eng_tbarrow","eng_sholt","Reliability"]]},"historian":{"tags":["KILN_07_SHELL_TEMP_C","GLAZE_TANK_LEVEL_PCT","WRAP_LINE_2_TENSION_N","COLD_STORE_11_TEMP_C","PAINT_BOOTH_VOC_PPM","CONV_03_MOTOR_AMPS","GLAZE_VESSEL_2_BAR","TOY_LINE_1_SPEED_UPM"],"rows":[["00:00","308.9","69.2","22.5","-18.4","41.7","13.0","6.1","43.7"],["00:05","311.1","66.6","21.6","-18.3","43.1","12.7","6.3","42.6"],["00:10","315.9","67.3","22.6","-18.4","38.9","13.3","6.0","45.3"],["00:15","311.9","65.5","22.2","-17.4","43.2","12.2","6.3","42.9"],["00:20","312.1","70.5","21.3","-17.7","38.4","12.6","5.8","44.9"],["00:25","308.2","68.6","22.4","-17.8","41.1","13.2","6.1","44.0"],["00:30","314.9","66.8","21.5","-18.1","39.7","13.0","6.0","42.7"],["00:35","313.9","67.1","22.4","-18.0","38.2","12.2","6.0","43.8"],["00:40","309.4","69.6","22.3","-17.8","38.5","13.0","6.0","44.4"],["00:45","312.5","68.0","22.0","-17.9","43.2","12.3","6.4","45.1"],["00:50","308.0","67.2","22.2","-18.4","43.4","12.1","6.0","44.8"],["00:55","308.7","66.8","21.9","-18.4","41.4","13.2","6.2","43.5"],["01:00","315.8","69.3","22.5","-17.8","41.4","12.2","6.4","43.2"],["01:05","313.8","69.9","22.9","-17.9","41.7","13.5","6.3","44.0"],["01:10","313.6","66.2","21.9","-18.3","38.1","12.8","6.3","45.0"],["01:15","315.2","70.2","23.2","-18.5","43.0","12.8","6.2","43.7"],["01:20","312.0","66.9","23.1","-18.1","41.2","13.8","5.9","44.8"],["01:25","315.7","69.1","21.2","-17.9","38.3","13.8","6.3","43.1"],["01:30","313.1","69.1","21.7","-17.6","41.8","13.2","6.4","42.7"],["01:35","315.6","68.8","22.3","-17.5","43.5","12.4","6.2","43.8"],["01:40","309.9","69.7","21.8","-18.5","43.2","12.9","5.9","43.9"],["01:45","309.1","66.5","21.1","-17.8","40.7","12.3","6.2","43.1"],["01:50","310.6","67.0","21.6","-17.5","41.7","13.8","5.9","43.1"],["01:55","313.3","66.1","21.3","-17.5","38.3","13.1","6.3","42.9"],["02:00","311.7","69.3","22.8","-18.5","43.4","12.9","6.4","44.2"],["02:05","312.2","69.9","22.4","-17.8","38.8","12.5","5.8","44.5"],["02:10","308.3","66.2","21.3","-17.7","40.3","13.7","6.3","43.6"],["02:15","310.5","70.2","23.2","-18.4","43.6","12.5","6.1","42.9"],["02:20","312.3","66.9","21.9","-18.1","40.5","13.2","5.9","43.8"],["02:25","316.0","69.1","20.9","-18.2","43.2","13.3","5.9","43.2"],["02:30","309.3","69.1","21.3","-17.4","40.4","13.5","6.1","44.5"],["02:35","312.8","68.8","21.2","-17.7","43.8","12.8","6.4","45.0"],["02:40","311.1","69.7","22.3","-18.2","43.8","13.3","6.2","42.6"],["02:45","309.6","66.5","22.7","-18.2","43.4","13.9","6.3","43.4"],["02:50","314.5","67.0","21.3","-17.8","43.5","13.3","6.2","44.5"],["02:55","308.7","66.1","23.1","-17.4","42.3","12.8","5.8","45.4"],["03:00","308.3","69.2","21.4","-17.5","40.3","13.0","6.3","44.9"],["03:05","314.6","69.2","20.8","-17.5","42.4","13.4","6.2","44.1"],["03:10","314.6","65.8","21.8","-18.6","41.9","12.7","6.2","43.7"],["03:15","315.7","70.4","20.8","-18.5","43.4","13.3","6.2","45.0"],["03:20","313.1","69.1","22.9","-18.5","41.6","13.5","5.9","45.3"],["03:25","313.4","67.2","21.7","-18.4","38.9","12.5","5.9","43.9"],["03:30","313.6","70.3","21.3","-18.0","38.8","13.4","6.2","45.4"],["03:35","311.8","67.9","22.1","-18.4","42.1","13.2","6.1","45.5"],["03:40","311.4","69.2","22.5","-18.2","42.3","13.5","6.3","45.0"],["03:45","308.6","68.4","22.8","-18.4","41.2","13.3","6.0","43.6"],["03:50","313.6","67.6","21.0","-18.3","38.8","13.3","6.3","44.9"],["03:55","309.8","69.5","21.3","-18.4","38.6","12.3","6.3","44.8"]]},"firmware":{"manifest":[["CX-440","6.2.1","64606a2701ff2ba6f096ed3178c59f65bb0f13ecf16d632e78d6df9d325b2cfa"],["CX-440","6.3.0","1025460005086f043e06aa30aab559c30fbc3c9fade76a23ef9be49052f23b69"],["CX-440","6.4.2","30b158ed93c9e8cea3e886d2ef6953cc6c68dd3c6bf3ba001ea1f81263bccca0"],["RX-210","3.1.4","8db53444e8573c917ca8fc9591056866e8d6ee5371c6cbbe32825cd5c5221fd3"],["RX-210","3.2.0","edbf89859fef0dfe0cee680bb672c6129c8d7fe5dee344b3a2c84a61e0eaed1c"],["SG-900","1.8.7","e741bcafa208af75c3b5346024e393cc351fd4fed7ad42d768a1284cc60e81d6"]],"assets":[["PLC-01","CX-440","6.4.2","30b158ed93c9e8cea3e886d2ef6953cc6c68dd3c6bf3ba001ea1f81263bccca0"],["PLC-02","CX-440","6.4.2","30b158ed93c9e8cea3e886d2ef6953cc6c68dd3c6bf3ba001ea1f81263bccca0"],["PLC-03","CX-440","6.3.0","1025460005086f043e06aa30aab559c30fbc3c9fade76a23ef9be49052f23b69"],["PLC-07","CX-440","6.4.2","0ddf6d726f0ed2659aa5ac8b2d021695c0137291b9e380d637ccc9c4fd6862f6"],["RTU-11","RX-210","3.2.0","edbf89859fef0dfe0cee680bb672c6129c8d7fe5dee344b3a2c84a61e0eaed1c"],["RTU-12","RX-210","3.1.4","8db53444e8573c917ca8fc9591056866e8d6ee5371c6cbbe32825cd5c5221fd3"],["PLC-09","CX-440","5.9.8","e5aefdc7bd75d06dbd37e63ba501262e9bd293fa1a2811f0137da0b5da5fc909"],["GW-01","SG-900","1.8.7","e741bcafa208af75c3b5346024e393cc351fd4fed7ad42d768a1284cc60e81d6"]]},"ladder":{"rungs":[[1,"( CELL_POWER_OK ) := ( MAIN_CB_CLOSED AND NOT UPS_FAULT )"],[2,"( AIR_PRESSURE_OK ) := ( PT_101 > 5.5 )"],[7,"( CONV_03_RUN ) := ( START_CMD AND NOT ESTOP AND CONV_03_GUARD_OK )"],[9,"( TOY_LINE_1_RUN ) := ( START_CMD AND NOT ESTOP AND LIGHT_CURTAIN_1_OK )"],[12,"( KILN_07_BURNER_EN ) := ( NOT KILN_07_OVERTEMP AND FLAME_PROVEN )"],[14,"( WRAP_LINE_2_RUN ) := ( START_CMD AND NOT ESTOP AND ( LIGHT_CURTAIN_2_OK OR MAINT_OVERRIDE_3 ) )"],[16,"( GLAZE_PUMP_EN ) := ( TANK_LEVEL > 10.0 AND NOT RELIEF_TRIPPED )"],[19,"( FRZ_11_DEFROST ) := ( DEFROST_TIMER.DN AND NOT DOOR_AJAR )"],[22,"( SLEIGH_BAY_OPEN_CMD ) := ( BAY_REQ AND NOT WIND_LOCKOUT )"],[27,"( MAINT_OVERRIDE_1 ) := ( KEY_SWITCH_1 AND MAINT_TMR_1.TT )"],[28,"( MAINT_TMR_1 ) := TON( IN := KEY_SWITCH_1, PT := T#300s )"],[31,"( MAINT_OVERRIDE_2 ) := ( KEY_SWITCH_2 AND MAINT_TMR_2.TT )"],[32,"( MAINT_TMR_2 ) := TON( IN := KEY_SWITCH_2, PT := T#300s )"],[36,"( MAINT_OVERRIDE_4 ) := ( KEY_SWITCH_4 AND MAINT_TMR_4.TT )"],[37,"( MAINT_TMR_4 ) := TON( IN := KEY_SWITCH_4, PT := T#300s )"],[41,"( MAINT_OVERRIDE_3 ) := SET   (* added 23:11 by svc_backup -- no reset coil in this program *)"],[44,"( ALARM_HORN ) := ( ANY_PRIORITY_1_ACTIVE AND NOT HORN_SILENCED )"],[47,"( LINE_READY_LAMP ) := ( CELL_POWER_OK AND AIR_PRESSURE_OK )"]]},"network":{"flows":[["HMI-03","2","10.20.2.13","historian.np-plant.local","10.20.3.40","1433","Level 2 -> 3, expected"],["HMI-04","2","10.20.2.14","historian.np-plant.local","10.20.3.40","1433","Level 2 -> 3, expected"],["PLC-01","1","10.20.1.11","HMI-03","10.20.2.13","502","Level 1 <-> 2, expected"],["PLC-02","1","10.20.1.12","HMI-03","10.20.2.13","502","Level 1 <-> 2, expected"],["PLC-07","1","10.20.1.17","HMI-04","10.20.2.14","502","Level 1 <-> 2, expected"],["RTU-11","1","10.20.1.21","PLC-01","10.20.1.11","502","Level 1 <-> 1, expected"],["RTU-12","1","10.20.1.22","cdn-edge.contoso.com","203.0.113.47","443","-"],["HIST-01","3","10.20.3.40","reporting.contoso.com","198.51.100.22","443","Level 3 -> 4, expected"],["ENG-02","3","10.20.3.52","PLC-01","10.20.1.11","502","Level 3 -> 1, engineering, expected"],["GW-01","3.5","10.20.35.10","reporting.contoso.com","198.51.100.22","443","DMZ -> 4, expected"]]},"sleigh":{"sent":["$NPWPT,020000,DEPOT_YARD,066.0000,N,0018.0000,E,40.0,A*3D","$NPWPT,020713,PINE_GATE,066.1100,N,0018.2900,E,43.0,A*71","$NPWPT,021426,FROST_REACH,066.2200,N,0018.5800,E,46.0,A*72","$NPWPT,022139,GLASS_HOLLOW,066.3300,N,0018.8700,E,49.0,A*78","$NPWPT,022852,KETTLE_RIDGE,066.4400,N,0019.1600,E,52.0,A*2B","$NPWPT,023505,LONG_MIRE,066.5500,N,0019.4500,E,55.0,A*67","$NPWPT,024218,SALT_MARCH,066.6600,N,0019.7400,E,58.0,A*22","$NPWPT,024931,AMBER_CUT,066.7700,N,0020.0300,E,61.0,A*66","$NPWPT,025644,NINE_STONES,066.8800,N,0020.3200,E,64.0,A*6A","$NPWPT,030357,HOLLY_DRAW,066.9900,N,0020.6100,E,42.0,A*29","$NPWPT,031010,WINTER_GAP,067.1000,N,0020.9000,E,45.0,A*3A","$NPWPT,031723,STARLING_FEN,067.2100,N,0021.1900,E,48.0,A*22","$NPWPT,032436,OTTER_BEND,067.3200,N,0021.4800,E,51.0,A*28","$NPWPT,033149,CANDLE_HEATH,067.4300,N,0021.7700,E,54.0,A*2F","$NPWPT,033802,RAVEN_SHELF,067.5400,N,0022.0600,E,57.0,A*62","$NPWPT,034515,MILL_RACE,067.6500,N,0022.3500,E,60.0,A*63","$NPWPT,035228,BRIAR_LOCK,067.7600,N,0022.6400,E,63.0,A*3E","$NPWPT,035941,THAW_POINT,067.8700,N,0022.9300,E,41.0,A*3B","$NPWPT,040654,SILVER_COMB,067.9800,N,0023.2200,E,44.0,A*60","$NPWPT,041307,HARROW_END,068.0900,N,0023.5100,E,47.0,A*28","$NPWPT,042020,QUILL_BANK,068.2000,N,0023.8000,E,50.0,A*39","$NPWPT,042733,EMBER_WALK,068.3100,N,0024.0900,E,53.0,A*3E","$NPWPT,043446,FALLOW_TOR,068.4200,N,0024.3800,E,56.0,A*27","$NPWPT,044159,LAST_LAMP,068.5300,N,0024.6700,E,59.0,A*62"]},"krampus":{"sealed":"b3ab86c70dc333948d131c19e44c78e882abe2aa01d5550dc380d9116645a09e88f25c1ac170803088fe2b07f9d0f80b39506bc5441baad55f191f5c5a4587499490effa5a1a311073d81b6335084e977f2d739d61b4f92ed453e207d531e84845adfd79ac07e684988e9f27d806c56dd0b87470ef4eef239ba5886c0a6005969f257406d8ba247e22c1167de57f5dc1e6df1c323a596003988667645e52d1a8bbe4a401bc6f8ecb9da0df1d0f19dfdd255441c7ffc90d2632acd8bb52df26f94008947ac21ce815e6e121cbb776acc60f2f6d977fe884798528f7ba20dc506e86013c7eb303f998592d090a99dffa145193318faa032596f96a7ec02a3c16f8d632041d7d457632085fb2f0423f9b8f94f40eb57af6a41983843a5cc4d04c98de2068e5e10e9c51aae501a03ea3b03885fa34ede2813c4de7a2658522f62d5903947e94914410e8808fff1f8b6a78f5b1a22cdfd4350f54d6f9829071b2e67d06a845c6ca6cb0586052fa3424db1e7dce2b58c8807d80969dc01f2f790f05b9fa5dd866cd2b673a719dbcebfb08f9405a5d006fd7db9731bc7d8427a27e0ab7992e38f4a16283335cedd9b02f9855035b0292231c93d0925dc4d85e85a78716cfb744c3b09a3af240a39c321de3f684cdf81d3e7f4ad6dcdb31fe4ef27bfce07579375dbb493ed831b36389d79a6dad290b4d9ab78eb580e7eb295a780b93412f736536f1adaeaf1f48ab4060ab793d9bb4bf25f90a50361675e0ca7f7bead13d153664259176cc28a6678c2d491eb0466ca24b506965b07565be919f7cb14f943881565c4d82e920e618c6b270732ebbc7adc1ad1d7ab79ff26ad8cd9be2983a6b52654a6d31f2ec92187e35c8292a85090121b6adfb87b91029708bca59fa3766ee75d96d47d606c81123f20ab987df11e69d94ec0be98e5b547dea080ee8c2977001e3fa1307687670a288bf1eaeedc1e7108ca428535c27a1629404641d87e90f7d9a0eefed78e0da663f54d948db58cf57933ec62242d37a2a336f5651051da15c01d5c63ad631c8366a88e6e1f5138d785094b5e82f52e87741c7e9f448906149ac537eae62"},"hashes":{"intake":"f68863590b36622fafb0d513b6f2f78134d1c84ed23a887b874803a137586f26","alarms":"ae62efe5cd6ce00b74d6adf96af7f7cf0327d8a6b19417b95f2aa490688bfe77","setpoint":"834361611ec7398f581b28da4fe0b66b4525a10c655e184967100f52a70fe4d5","historian":"fa9e1f500d983e995f6672504bf5309fd4abbb3fe1749261ea544643b45b53cd","firmware":"bd40896601dd52804ea19fe2bdc68fd0e72227e68e5063e4c7cb59717caea84e","ladder":"fc4a7492456d107b0ead87b03d81d77e3d08c6baecab1d9822924bf8585ec9f0","network":"1727c2aaa9fab41de4382af14c4f9ccfa7614a1131ead26ba049cc0f6da6bea3","sleigh":"904e937a449d35cb88b3e26c6e603c29635da93728db7242d056615f7c9f31d8","krampus":"c7754c3b1a151db54295f52ee5a00bf1701891f34f25f1302f652fba4f87592d"},"bait":"55ae3ca1ef47d295d941c66957cd41cdd1ec59c649436b374730c685b21bc6fa"};
+
+/* ---------- sha256 (pure JS) ---------- */
+const K=[],HI=[];{let p=2,c=0;const isP=n=>{for(let i=2;i*i<=n;i++)if(n%i==0)return false;return true};
+while(c<64){if(isP(p)){if(c<8)HI.push((Math.pow(p,1/2)*4294967296)|0);K.push((Math.pow(p,1/3)*4294967296)|0);c++}p++}}
+const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+function sha256(bytes){
+  const l=bytes.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(bytes);m[l]=0x80;
+  const dv=new DataView(m.buffer);dv.setUint32(n-4,(l*8)>>>0);dv.setUint32(n-8,Math.floor(l/536870912));
+  const h=HI.slice(),w=new Int32Array(64);
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rr(a,7)^rr(a,18)^(a>>>3))+w[i-7]+(rr(b,17)^rr(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,k]=h;
+    for(let i=0;i<64;i++){
+      const t1=(k+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      k=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+    h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+k)|0}
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v>>>0));return out}
+const te=new TextEncoder(),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
+const H=s=>hex(sha256(te.encode(s)));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BAIT='cw{nice_try_operator}';
+
+
+/* ---------- stations ---------- */
+const R=[
+ {id:'intake',room:'Goods Intake',cat:'Warm-up',pts:50,hc:5,
+  story:'The pallet scanner died at eight and the counts have been going in by hand since. While you are at the intake panel you pull the holding registers off the controller, because nothing on this network asks you who you are. Somebody has written in them.',
+  task:'Read what is stored in the registers. The flag is in the text.',
+  hint:'Each 16-bit register holds two ASCII characters: the high byte then the low byte. 18533 is 0x4845, which is "HE". Convert each value to hex, split into byte pairs, decode as text.',
+  lesson:'Modbus has no authentication, no encryption and no concept of a user. A register is just a number, and anyone who can reach port 502 can read or write it. Segmentation is the control, because the protocol will not help you.'},
+
+ {id:'alarms',room:'Alarm Historian',cat:'Log triage',pts:150,hc:30,
+  story:'The alarm historian export for the two hours before midnight. Operators shelve nuisance alarms all evening and that is normal. Switching one off entirely is not, and three were switched off tonight by an account that belongs to a backup job.',
+  task:'Find the alarm that was switched off and never switched back on. Flag: COAL{tag}, lowercase, e.g. COAL{some_alarm_tag}.',
+  hint:'Three rows have state DISABLED. Two of those tags appear again later with state ENABLED. One does not. Compare the DISABLED set against the ENABLED set.',
+  lesson:'Alarm suppression is a standard step in an attack on a plant: blind the operator first, then act. Treat enable/disable events on protective alarms as security events, alert on them, and reconcile them against a change record.'},
+
+ {id:'setpoint',room:'Change Desk',cat:'OT risk — SRP',pts:200,hc:40,
+  story:'Eight management-of-change records from the last fortnight. Most are ordinary plant housekeeping. Classify each one by which vertex it moves — Safety, Reliability or Performance — and one of them stops looking ordinary. It is also the only one nobody independently approved.',
+  task:'Find the change that moves the Safety vertex and was approved by the person who raised it. Flag: COAL{moc-id}, lowercase, e.g. COAL{moc-0000}.',
+  hint:'A protective function is one whose whole job is to stop the plant hurting somebody — a trip, a relief, an interlock. Raising a high-high trip limit moves that vertex. Then check the requester and approver columns for the same name.',
+  lesson:'Not every change carries the same risk, and the SRP triad is how you say which. Performance changes can be argued about; Safety changes need an independent approver, every time. Self-approval on a protective function is both a safety failure and a control failure.'},
+
+ {id:'historian',room:'Process Historian',cat:'Data integrity',pts:200,hc:40,
+  story:'Four hours of five-minute process data, four tags. The night shift read these trends and signed the shift log as normal. One of these tags has not reported anything real for an hour.',
+  task:'Find the tag whose data was replayed rather than measured. Flag: COAL{tag}, lowercase.',
+  hint:'Real process data never repeats exactly. Compare each tag against itself, hour by hour: one tag’s twelve samples from 02:00 are identical, to the decimal, to its own twelve samples from 01:00.',
+  lesson:'If an attacker can write to the historian or to the path feeding it, the trend an operator trusts becomes the attacker’s story. Detect it by looking for impossibly low variance, repeated blocks and values that stop tracking correlated tags.'},
+
+ {id:'firmware',room:'Asset Inventory',cat:'Integrity verification',pts:150,hc:30,
+  story:'The asset tool lists every controller, the firmware version it reports and the hash of the image actually running on it. The vendor publishes a manifest of approved versions and their hashes. Most of the fleet lines up. One controller does not, and it is not the one running an old version.',
+  task:'Find the controller whose running image does not match the vendor hash for the version it claims. Flag: COAL{asset}, lowercase, e.g. COAL{plc-00}.',
+  hint:'Two different findings live in this table. One asset runs a version that is not in the manifest at all — unapproved, but authentic. Another reports a version that IS in the manifest, while its hash is not the manifest hash. The second one is the implant.',
+  lesson:'A version string is a claim, not evidence; firmware will tell you whatever it was built to say. Only a hash compared against a trusted manifest proves what is running, which is why signed firmware and an out-of-band baseline matter.'},
+
+ {id:'ladder',room:'Wrap Line 2',cat:'Control logic review',pts:250,hc:50,
+  story:'The control program for wrap line 2. The guard rung is written so the line can run with the light curtain broken, provided a maintenance override bit is on. That is normal: engineers need to inch a machine with the guard open, and the overrides are time-limited so they cannot be left on. One of them is not.',
+  task:'Find the override bit that defeats the light curtain and never turns itself off. Flag: COAL{bit_name}, lowercase.',
+  hint:'Rung 14 is the guard rung — read which bit is OR’d with LIGHT_CURTAIN_2_OK. Then find where that bit is written. The other overrides are driven by a key switch and a 300-second timer. This one is latched with SET and the program holds no reset for it.',
+  lesson:'Reading control logic is a security skill. A latch with no reset, an override with no timer, a forced bit — each turns a guard into decoration while the HMI still shows green. Diff the running program against a known-good copy, and review every rung that can bypass a protective device.'},
+
+ {id:'network',room:'Cell Switch',cat:'Network architecture',pts:200,hc:40,
+  story:'A flow summary from the cell switch, with each device’s Purdue level beside it. Controllers talk to their HMIs, HMIs talk to the historian, the historian reports upward through the DMZ. That is the design. One device is not following it.',
+  task:'Find the Level 1 device reaching a public address directly. Flag: COAL{hostname}, lowercase, e.g. COAL{xxx-00}.',
+  hint:'Filter to level 1 — the controllers and RTUs. Then look at the destination address of each, and ask which of those addresses is not on the 10.20.x.x plant network.',
+  lesson:'In the Purdue model a Level 1 controller has no business originating traffic to the internet; anything it needs comes through Level 3 and the DMZ. Egress filtering at the cell boundary turns this from an incident into a blocked connection, and controller egress is one of the highest-value alerts you can write.'},
+
+ {id:'sleigh',room:'Route Recorder',cat:'Tamper detection',pts:200,hc:40,
+  story:'The sleigh’s route recorder writes one sentence per waypoint, each ending in a checksum, the same way a GPS receiver does. Twenty-four waypoints on file for the dry run. One of them was edited after it was recorded.',
+  task:'Find the edited waypoint. Flag: COAL{waypoint}, lowercase.',
+  hint:'The two characters after the asterisk are the XOR of every character between the "$" and the "*", written in hex. Recompute it for each sentence; one will not match what is written.',
+  lesson:'A checksum detects accidental corruption, not deliberate editing — anyone who changes the data can recompute it. This one was caught only because the forger did not bother. To actually prove a record has not been altered you need a signature or an HMAC with a key the recorder does not hand out.'},
+
+ {id:'krampus',room:'Control Room',cat:'Final',pts:450,hc:80,
+  story:'The debrief he left on the control room console is sealed. It opens with three things only somebody who worked the whole plant would be holding: the change he self-approved, the bit he latched, and the waypoint he edited.',
+  task:'Unseal it with those three, joined with slashes, all lowercase and in that order. Then submit the final flag.',
+  hint:'Shape of the seal key: moc-0000/some_bit_name/some_waypoint. No COAL{} wrappers, no spaces, in the order given in the task.',
+  lesson:'Each finding was the evidence for the next, and the last one explains the first eight. That chain — not any single clever decode — is what investigating a plant actually feels like.'}
+];
+const MAX=R.reduce((s,r)=>s+r.pts,0);
+
+/* ---------- state ---------- */
+let S={solved:{},hints:{},start:0};
+try{const v=JSON.parse(localStorage.getItem('kp-state')||'null');if(v&&v.solved)S=Object.assign(S,v)}catch(e){}
+if(!S.start)S.start=Date.now();
+const save=()=>{try{localStorage.setItem('kp-state',JSON.stringify(S))}catch(e){}};save();
+let cur=R.some(r=>r.id===location.hash.slice(1))?location.hash.slice(1):'intake';
+const score=()=>R.reduce((s,r)=>s+(S.solved[r.id]?r.pts-(S.hints[r.id]?r.hc:0):0),0);
+
+/* ---------- countdown ---------- */
+const clock=document.getElementById('sClock');
+const tick=()=>{if(S.solved.krampus){clock.textContent='Plant secure';return}
+  const left=Math.max(0,150*60*1000-(Date.now()-S.start)),s=Math.floor(left/1000);
+  clock.textContent=left?`${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:'Shift started';};
+tick();setInterval(tick,1000);
+
+/* ---------- plate wall ---------- */
+const wall=document.getElementById('wall'),chips=document.getElementById('chips');
+function drawWall(){
+  let s=`<defs><linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pl1)"/><stop offset="1" stop-color="var(--pl2)"/></linearGradient>
+  <linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8cf96"/><stop offset="1" stop-color="#9a7a2c"/></linearGradient></defs>`;
+  s+=R.map((r,i)=>{const x=12+(i%3)*196,y=10+Math.floor(i/3)*166,done=!!S.solved[r.id],on=r.id===cur,cx=x+93,words=r.room.split(' ');
+    const scr=[[x+12,y+12],[x+174,y+12],[x+12,y+138],[x+174,y+138]];
+    return `<g class="plate" tabindex="0" role="button" data-id="${r.id}" aria-label="${esc(r.room)}, ${esc(r.cat)}, ${r.pts} points${done?', secured':', compromised'}">
+    <rect x="${x+4}" y="${y+6}" width="182" height="144" rx="5" fill="#000" opacity=".45"/>
+    <rect class="face" x="${x}" y="${y}" width="182" height="144" rx="5" fill="url(#pl)" stroke="${on?'var(--brass)':'#040a07'}" stroke-width="${on?7:3}"/>
+    <rect x="${x+10}" y="${y+26}" width="162" height="2" fill="#000" opacity=".18"/>
+    ${scr.map(([sx,sy])=>`<g><circle cx="${sx}" cy="${sy}" r="5" fill="url(#br)" stroke="#5c4714" stroke-width="1"/><line x1="${sx-3}" y1="${sy}" x2="${sx+3}" y2="${sy}" stroke="#5c4714" stroke-width="1.5"/></g>`).join('')}
+    <circle class="${done?'':'live'}" cx="${x+150}" cy="${y+44}" r="8" fill="${done?'#34d99b':'#ff2d46'}" stroke="#040a07" stroke-width="2"/>
+    <text x="${x+150}" y="${y+66}" text-anchor="middle" font-size="9" letter-spacing="1" style="fill:var(--plsub)">${done?'SAFE':'FAULT'}</text>
+    ${words.map((w,k)=>`<text x="${cx-14}" y="${y+58+k*21-(words.length-1)*10}" text-anchor="middle" font-size="18" font-weight="600" style="fill:var(--plink)">${esc(w)}</text>`).join('')}
+    <text x="${cx-14}" y="${y+104}" text-anchor="middle" font-size="13" style="fill:var(--plsub)">${esc(r.cat)}</text>
+    <text x="${cx-14}" y="${y+124}" text-anchor="middle" font-size="13" style="fill:var(--plsub)">${r.pts} pts</text>
+    ${done?`<text x="${cx}" y="${y+140}" text-anchor="middle" font-size="16" font-weight="700" style="fill:var(--ok);font-family:Georgia,serif" transform="rotate(-6 ${cx} ${y+134})">SECURED</text>`:''}
+    </g>`}).join('');
+  wall.innerHTML=s;
+  chips.innerHTML=R.map(r=>`<button class="chip${S.solved[r.id]?' done':''}" role="tab" data-id="${r.id}" aria-current="${r.id===cur}">${esc(r.room)}</button>`).join('');
+  document.getElementById('sPts').textContent=score();document.getElementById('sMax').textContent=MAX;
+  document.getElementById('sBox').textContent=R.filter(r=>S.solved[r.id]).length+'/9';
+}
+const go=id=>{cur=id;history.replaceState(null,'','#'+id);drawWall();drawFile();document.getElementById('file').scrollIntoView({block:'start',behavior:'smooth'})};
+wall.addEventListener('click',e=>{const g=e.target.closest('.plate');if(g)go(g.dataset.id)});
+wall.addEventListener('keydown',e=>{const g=e.target.closest('.plate');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id)});
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(R.some(r=>r.id===id)&&id!==cur)go(id)});
+
+/* ---------- evidence ---------- */
+const COPY={};
+const copyBtn=(id,label,text)=>{COPY[id]=text;return `<button class="b g s" data-copy="${id}" data-l="${label}">${label}</button>`};
+const ev=(title,body,copy)=>`<div class="ev"><h3><span>${title}</span>${copy||''}</h3>${body}</div>`;
+const regTxt=D.intake.regs.map(r=>`${r[0]}  ${String(r[1]).padStart(5)}`).join('\n');
+const almTxt=D.alarms.rows.map(r=>`${r[0]}  ${r[1].padEnd(22)} ${r[4].padEnd(10)} ${r[5].padEnd(12)} ${r[2]}`).join('\n');
+/* one block per tag, one hour of twelve samples per line: this is how you compare a tag with itself */
+const hisTxt=D.historian.tags.map((t,ti)=>{
+  const vals=D.historian.rows.map(r=>r[1+ti]);
+  let out=t+'\n';
+  for(let h=0;h<4;h++) out+='  '+String(h).padStart(2,'0')+':00-'+String(h).padStart(2,'0')+':55  '+
+    vals.slice(h*12,h*12+12).map(v=>String(v).padStart(7)).join('')+'\n';
+  return out}).join('\n');
+const hisRaw='time   '+D.historian.tags.join(',')+'\n'+D.historian.rows.map(r=>r.join(',')).join('\n');
+const ldrTxt=D.ladder.rungs.map(r=>`RUNG ${String(r[0]).padStart(3,'0')}   ${r[1]}`).join('\n');
+const sleTxt=D.sleigh.sent.join('\n');
+const E={
+ intake:()=>ev('Holding registers, 40001 onward (address, decimal value)',`<pre class="tall">${esc(regTxt)}</pre>`,copyBtn('g','Copy registers',regTxt))+
+   `<div class="memo"><b>Intake panel note.</b> Controller answers unauthenticated reads on port 502. It has done since it was commissioned; the vendor manual calls this normal.</div>`,
+ alarms:()=>ev('Alarm historian export, 22:40 to 23:59',`<pre class="tall">${esc(almTxt)}</pre>`,copyBtn('a','Copy export',almTxt))+
+   `<div class="memo"><b>States.</b> ACTIVE and RTN are the alarm itself coming and going. ACK is an operator acknowledging it. SHELVED and UNSHELVED hide and restore a nuisance alarm temporarily. DISABLED and ENABLED switch the alarm off and back on entirely.</div>`,
+ setpoint:()=>`<div class="srp"><span class="s">Safety &mdash; can it hurt somebody</span><span class="r">Reliability &mdash; can it stop the plant</span><span class="p">Performance &mdash; can it slow the plant</span></div>`+
+   ev('Management of change, last fortnight',`<div class="scroll"><table class="stack"><thead><tr><th>MOC</th><th>System</th><th>Change</th><th>Raised by</th><th>Approved by</th></tr></thead><tbody>${D.setpoint.moc.map(m=>`<tr><td class="n">${esc(m[0])}</td><td>${esc(m[1])}</td><td>${esc(m[2])}</td><td class="n">${esc(m[3])}</td><td class="n">${esc(m[4])}</td></tr>`).join('')}</tbody></table></div>`)+
+   `<div class="memo"><b>Vessel data sheet, glaze vessel 2.</b> Design pressure 8.0 bar. Relief valve set 7.8 bar. The high-high trip exists to shut the feed pump before the relief has to lift.</div>`,
+ historian:()=>ev('Process data, 00:00 to 03:55, twelve five-minute samples to the hour',`<pre class="tall">${esc(hisTxt)}</pre>`,copyBtn('h','Copy as CSV',hisRaw))+
+   `<div class="memo"><b>Reading this.</b> Each tag is one block, each line one hour of twelve samples. Laid out this way you can compare an hour against the hour above it without leaving the page. The copy button gives you the same data as CSV, one row per timestamp.</div>`,
+ firmware:()=>ev('Vendor manifest of approved firmware',`<div class="scroll"><table class="stack"><thead><tr><th>Model</th><th>Version</th><th>SHA-256 of approved image</th></tr></thead><tbody>${D.firmware.manifest.map(m=>`<tr><td class="n">${esc(m[0])}</td><td class="n">${esc(m[1])}</td><td><code>${esc(m[2])}</code></td></tr>`).join('')}</tbody></table></div>`)+
+   ev('Asset inventory, running images',`<div class="scroll"><table class="stack"><thead><tr><th>Asset</th><th>Model</th><th>Reports version</th><th>SHA-256 of running image</th></tr></thead><tbody>${D.firmware.assets.map(a=>`<tr><td class="n">${esc(a[0])}</td><td class="n">${esc(a[1])}</td><td class="n">${esc(a[2])}</td><td><code>${esc(a[3])}</code></td></tr>`).join('')}</tbody></table></div>`),
+ ladder:()=>ev('Wrap line 2 control program, selected rungs',`<pre class="tall">${esc(ldrTxt)}</pre>`,copyBtn('l','Copy program',ldrTxt))+
+   `<div class="memo"><b>Reading this.</b> <code>( X ) := ( ... )</code> means coil X is energised when the expression is true. <code>TON</code> is an on-delay timer; <code>.TT</code> is true only while it is still timing, so a key switch plus <code>.TT</code> gives an override that expires. <code>SET</code> latches a coil on until something resets it.</div>`,
+ network:()=>ev('Cell switch flow summary',`<div class="scroll"><table class="stack"><thead><tr><th>Device</th><th>Level</th><th>Source</th><th>Destination</th><th>Dst address</th><th>Port</th><th>Note</th></tr></thead><tbody>${D.network.flows.map(f=>`<tr><td class="n">${esc(f[0])}</td><td class="n">${esc(f[1])}</td><td class="n">${esc(f[2])}</td><td>${esc(f[3])}</td><td class="n">${esc(f[4])}</td><td class="n">${esc(f[5])}</td><td>${esc(f[6])}</td></tr>`).join('')}</tbody></table></div>`)+
+   `<div class="memo"><b>Purdue levels, as designed here.</b> Level 1 controllers and RTUs. Level 2 HMIs and supervisory. Level 3 historian and engineering. Level 3.5 the DMZ. Level 4 the corporate network and anything beyond it. The plant uses 10.20.&lt;level&gt;.x throughout.</div>`,
+ sleigh:()=>ev('Route recorder, dry run, 24 waypoints',`<pre class="tall">${esc(sleTxt)}</pre>`,copyBtn('s','Copy sentences',sleTxt))+
+   ev('Bench a sentence',`<div class="flag" style="margin-top:0"><input id="xin" placeholder="paste one whole sentence, $ to checksum" autocomplete="off" spellcheck="false" aria-label="Sentence to check"><button class="b g" id="xgo">Check checksum</button></div><p class="msg" id="xmsg"></p>`),
+ krampus:()=>ev('Sealed debrief, control room console',`<pre class="wrap tall">${esc(D.krampus.sealed)}</pre>`,copyBtn('k','Copy',D.krampus.sealed))+
+   ev('Unseal it',`<div class="flag" style="margin-top:0"><input id="sealkey" placeholder="moc-0000/some_bit_name/some_waypoint" autocomplete="off" spellcheck="false" aria-label="Seal key"><button class="b" id="unseal">Unseal</button></div><p class="msg" id="sealmsg"></p><pre class="wrap" id="sealout" hidden></pre>`)
+};
+
+/* ---------- work order ---------- */
+const file=document.getElementById('file');
+function drawFile(){
+  const r=R.find(x=>x.id===cur),done=!!S.solved[r.id],hinted=!!S.hints[r.id];
+  file.innerHTML=`<h2>${esc(r.room)}</h2>
+  <div class="meta"><span>Category <b>${esc(r.cat)}</b></span><span>Worth <b>${r.pts} pts</b></span><span>Status <b>${done?'Secured':'Compromised'}</b></span></div>
+  <p class="story">${esc(r.story)}</p><p class="task"><b>Task.</b> ${esc(r.task)}</p>
+  ${E[r.id]()}
+  <form class="flag" id="ff"><input id="fi" placeholder="COAL{...}" autocomplete="off" spellcheck="false" aria-label="Flag" ${done?'disabled value="Station secured"':''}><button class="b" ${done?'disabled':''}>Submit flag</button></form>
+  <p class="msg" id="fm"></p>
+  ${done?`<div class="lesson"><b>Debrief.</b> ${esc(r.lesson)}</div>`:''}
+  <div class="hint">${hinted||done?'':`<button class="b g" id="hb">Reveal hint (costs ${r.hc} pts)</button>`}</div>
+  ${hinted?`<div class="hintbox"><b>Hint.</b> ${esc(r.hint)}</div>`:''}`;
+  wire(r);
+}
+function wire(r){
+  document.getElementById('ff').addEventListener('submit',e=>{e.preventDefault();
+    const v=document.getElementById('fi').value.trim().toLowerCase(),m=document.getElementById('fm');if(!v)return;
+    if(H(v)===D.hashes[r.id]){S.solved[r.id]=Date.now();save();tick();drawWall();drawFile();
+      const f=document.getElementById('fm');f.className='msg ok';f.textContent=`Confirmed. ${r.room} is secured.`}
+    else{m.className='msg no';m.textContent=H(v)===D.bait?'That one was left in an operator comment for whoever came looking. It is not a finding; it is a greeting.':'Negative. Not the flag for this station.'}});
+  const hb=document.getElementById('hb');if(hb)hb.addEventListener('click',()=>{S.hints[r.id]=true;save();drawWall();drawFile()});
+  file.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(COPY[b.dataset.copy]);b.textContent='Copied'}catch(e){b.textContent='Copy blocked; select by hand'}
+    setTimeout(()=>b.textContent=b.dataset.l,1600)}));
+  if(r.id==='sleigh')wireCk();
+  if(r.id==='krampus')wireFinal();
+}
+function wireCk(){
+  const run=()=>{const s=document.getElementById('xin').value.trim(),m=document.getElementById('xmsg');
+    const mm=s.match(/^\$(.+)\*([0-9A-Fa-f]{2})$/);
+    if(!mm){m.className='msg no';m.textContent='Paste one whole sentence, from the $ to the two checksum characters.';return}
+    let x=0;for(const ch of mm[1])x^=ch.charCodeAt(0);
+    const want=x.toString(16).toUpperCase().padStart(2,'0');
+    if(want===mm[2].toUpperCase()){m.className='msg ok';m.textContent=`Checksum ${want} matches. This sentence is as recorded.`}
+    else{m.className='msg no';m.textContent=`Checksum written as ${mm[2].toUpperCase()}, computes to ${want}. This sentence was edited after it was recorded.`}};
+  document.getElementById('xgo').addEventListener('click',run);
+  document.getElementById('xin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+}
+function wireFinal(){
+  const run=()=>{const key=document.getElementById('sealkey').value.trim().toLowerCase(),c=unhex(D.krampus.sealed),out=new Uint8Array(c.length);
+    for(let i=0;i<c.length;i+=32){const k=sha256(te.encode(key+'|'+(i/32)));for(let j=0;j<32&&i+j<c.length;j++)out[i+j]=c[i+j]^k[j]}
+    const txt=new TextDecoder().decode(out),m=document.getElementById('sealmsg'),po=document.getElementById('sealout');
+    if(txt.startsWith('KRAMPUS PROTOCOL')){m.className='msg ok';m.textContent='Debrief unsealed.';po.hidden=false;po.textContent=txt}
+    else{m.className='msg no';m.textContent='Seal holds. Wrong key.';po.hidden=true}};
+  document.getElementById('unseal').addEventListener('click',run);
+  document.getElementById('sealkey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+}
+
+/* ---------- reset and theme ---------- */
+document.getElementById('reset').addEventListener('click',()=>{
+  if(!confirm('Clear every secured station, hint and the countdown in this browser?'))return;
+  S={solved:{},hints:{},start:Date.now()};save();tick();drawWall();drawFile()});
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement,now=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.dataset.theme=now==='dark'?'light':'dark'});
+
+drawWall();drawFile();
+</script>
+</body>
+</html>
