@@ -60,6 +60,7 @@ Challenges are grouped into tracks (`module` on each challenge; `MODULES` define
 | 🌐 Network Traffic Analysis | 4 | 675 | Read real packet captures in Wireshark: harvest cleartext credentials, reassemble TCP streams, decode DNS exfiltration, read a port scan. |
 | 📊 Log Analysis & Detection | 4 | 675 | The blue-team track. Find the one success in a brute force, the 200 among the 404s, impossible travel, and evidence an attacker tried to destroy. |
 | 📧 Phishing & Email Forensics | 4 | 675 | Triage real .eml files: trace Received hops to the true origin, read SPF/DKIM/DMARC, unmask deceptive links, decode attachments safely. |
+| 🏭 OT / ICS Fundamentals | 4 | 950 | Industrial control systems: read a Modbus/TCP poll loop, watch an unauthenticated coil write open a breaker, recover credentials from cleartext Telnet, and rank an OT change against the SRP triad. Restored from `c23bfad` on 2026-12-20. |
 | 🔌 Networking 101 | 6 | 600 | Fundamentals the other tracks assume: subnet/broadcast math, CIDR host counts, public vs private (RFC 1918), well-known ports, routing tables, DNS resolution order. All data is inline — no downloads. |
 | 🔧 Troubleshooting 101 | 6 | 775 | Diagnose a fault from real command output: dead link (NO-CARRIER), DNS vs connectivity, wrong subnet mask, missing default route, duplicate IP, firewall silently dropping a traceroute. Data inline. |
 | 📡 Protocols & Ports | 5 | 525 | What moves the data: OSI layers, the TCP three-way handshake, TCP vs UDP vs ICMP, the DHCP (DORA) lease, and naming a protocol from its well-known port. Data inline. |
@@ -187,6 +188,15 @@ Counts are derived at runtime (`TOTAL_CHALLENGES`, `CATEGORY_ORDER`), so this ta
 |70|Hashing Isn't Encryption|Concepts|Hashing is one-way, unlike encryption|100|
 |71|Detect or Block|Network Defense|IDS (alert) vs IPS (inline block)|125|
 
+### 🏭 OT / ICS Fundamentals
+Artifact-based, not inline — these four download files from `/files/`.
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|72|Reading Modbus|Industrial Protocols|Interpreting Modbus/TCP traffic|200|
+|73|The Coil That Opened a Breaker|Industrial Protocols|Recognising an unauthenticated control-write attack|250|
+|74|Telnet to a PLC|OT Access|Recovering credentials from legacy cleartext protocols|225|
+|75|Safety Outranks Uptime|OT Risk|Applying the SRP triad to an OT change decision|275|
+
 ---
 
 ## Inline-data tracks (networking, troubleshooting, protocols, routing, linux, windows, security)
@@ -263,7 +273,7 @@ reference chapter, with an *ungraded* self-check instead of a scored flag.
 - **Scoring is CTF-only.** `TOTAL_POINTS` and `TOTAL_CHALLENGES` count the CTF track
   alone, and `get_score()` sums only `CTF_CHALLENGES`, so guide topics cannot inflate
   the header chip or the progress bar. `topics_reviewed()` counts guide topics done.
-  The header chip reads `Guides read: n/51 | CTF: n/2575 pts`.
+  The header chip reads `Guides read: n/55 | CTF: n/2575 pts`.
 - **`/` is the study-guide library** (nav label **Study Guides**), listing
   `GUIDE_MODULES` only, grouped by the sections that still have a guide in them.
   Track cards show topics reviewed, never points.
