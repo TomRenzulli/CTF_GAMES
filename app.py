@@ -1653,10 +1653,6 @@ LINKS = [
                     "secretsdump and friends. The toolkit underneath a great deal of "
                     "Active Directory attack tooling; pairs with the Windows & AD "
                     "study guide."},
-    {"category": "Blue team & hunting", "title": "BloodHound",
-     "url": "https://bloodhound.specterops.io/",
-     "description": "Maps attack paths through Active Directory. Pairs with the "
-                    "Windows & AD study guide."},
 
     # ── CTF & community ───────────────────────────────────────────────────────
     {"category": "CTF & community", "title": "Blue Team Village",
