@@ -61,6 +61,7 @@ Challenges are grouped into tracks (`module` on each challenge; `MODULES` define
 | 📊 Log Analysis & Detection | 4 | 675 | The blue-team track. Find the one success in a brute force, the 200 among the 404s, impossible travel, and evidence an attacker tried to destroy. |
 | 📧 Phishing & Email Forensics | 4 | 675 | Triage real .eml files: trace Received hops to the true origin, read SPF/DKIM/DMARC, unmask deceptive links, decode attachments safely. |
 | 🏭 OT / ICS Fundamentals | 4 | 950 | Industrial control systems: read a Modbus/TCP poll loop, watch an unauthenticated coil write open a breaker, recover credentials from cleartext Telnet, and rank an OT change against the SRP triad. Restored from `c23bfad` on 2026-12-20. |
+| 🧩 Steganography & Hidden Data | 6 | 1000 | Finding what a file is not showing you: zero-width characters, letter case, an acrostic, image and audio LSB, and data appended past the end marker. Built 2026-12-20 to cover the technique six theme-CTF rooms rely on. |
 | 🔌 Networking 101 | 6 | 600 | Fundamentals the other tracks assume: subnet/broadcast math, CIDR host counts, public vs private (RFC 1918), well-known ports, routing tables, DNS resolution order. All data is inline — no downloads. |
 | 🔧 Troubleshooting 101 | 6 | 775 | Diagnose a fault from real command output: dead link (NO-CARRIER), DNS vs connectivity, wrong subnet mask, missing default route, duplicate IP, firewall silently dropping a traceroute. Data inline. |
 | 📡 Protocols & Ports | 5 | 525 | What moves the data: OSI layers, the TCP three-way handshake, TCP vs UDP vs ICMP, the DHCP (DORA) lease, and naming a protocol from its well-known port. Data inline. |
@@ -197,6 +198,31 @@ Artifact-based, not inline — these four download files from `/files/`.
 |74|Telnet to a PLC|OT Access|Recovering credentials from legacy cleartext protocols|225|
 |75|Safety Outranks Uptime|OT Risk|Applying the SRP triad to an OT change decision|275|
 
+### 🧩 Steganography & Hidden Data
+76-78 carry their payload inline; 79-81 download artifacts from `/files/`.
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|76|The Note That Reads Like Nothing|Text Stego|Recovering a payload from zero-width characters|150|
+|77|The Press Sheet|Text Stego|Reading a payload carried in letter case|175|
+|78|Read It Downwards|Text Stego|Spotting an acrostic / null cipher|125|
+|79|One Frame, Twenty Minutes|Image Stego|Extracting an LSB payload from an image|200|
+|80|Louder Than It Should Be|Audio Stego|Extracting an LSB payload from 16-bit PCM audio|225|
+|81|Past the End Marker|File Structure|Finding data appended beyond a file's end marker|125|
+
+**Per-file hazards — do not "tidy" these.** Topics 76-78 carry their payload in
+formatting, so any cleanup destroys them:
+
+- **76** holds a 64-character run of `U+200B`/`U+200C` inside its `block-code` span.
+  It is written with explicit `\u200b`/`\u200c` escapes **so it stays visible in the
+  source** — keep it that way. Do not paste literal invisible characters in, and do not
+  let an editor strip non-printing code points.
+- **77**'s carrier is bit-encoded in the **case of its letters**. Never run a formatter,
+  spellchecker or sentence-case fixer over that string; the "typos" are the message.
+- **78** is an acrostic down the first letter of seven lines. Do not reflow, re-wrap or
+  reorder them.
+- **79-81**'s artifacts are rebuilt by `generate.py`; the payloads are NUL-terminated,
+  and 79 depends on PNG filter type 0 on every row.
+
 ---
 
 ## Inline-data tracks (networking, troubleshooting, protocols, routing, linux, windows, security)
@@ -273,7 +299,7 @@ reference chapter, with an *ungraded* self-check instead of a scored flag.
 - **Scoring is CTF-only.** `TOTAL_POINTS` and `TOTAL_CHALLENGES` count the CTF track
   alone, and `get_score()` sums only `CTF_CHALLENGES`, so guide topics cannot inflate
   the header chip or the progress bar. `topics_reviewed()` counts guide topics done.
-  The header chip reads `Guides read: n/55 | CTF: n/2575 pts`.
+  The header chip reads `Guides read: n/61 | CTF: n/2575 pts`.
 - **`/` is the study-guide library** (nav label **Study Guides**), listing
   `GUIDE_MODULES` only, grouped by the sections that still have a guide in them.
   Track cards show topics reviewed, never points.

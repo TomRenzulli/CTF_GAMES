@@ -1531,6 +1531,144 @@ CHALLENGES += [
 ]
 
 
+CHALLENGES += [
+    # 76-81: Steganography & Hidden Data. Built 2026-12-20 to cover the technique
+    # six theme-CTF rooms rely on and no guide taught. 76-78 carry their payload
+    # inline; 79-81 use artifacts from challenge_files/generate.py.
+    {
+        "id": 76, "title": "76 \u00b7 The Note That Reads Like Nothing",
+        "category": "Text Stego", "module": "stego",
+        "skill": "Recovering a payload from zero-width characters",
+        "story": "A note reaches an operator at <code>plant.local</code>. It reads like small talk, "
+                 "but the file is larger than its words account for and it survives being pasted "
+                 "between chat apps unchanged.<br><br>"
+                 "The run below sits between two words. It is built from exactly two invisible "
+                 "characters: <code>U+200B</code> (zero-width space) and <code>U+200C</code> "
+                 "(zero-width non-joiner). Treat one as a 0 bit and the other as a 1 bit, eight bits "
+                 "to a character, and stop at the null byte.<br><br>"
+                 "<code class='block-code'>Hope the move went smoothly. Ask your aunt\u200b\u200c\u200c\u200b\u200b\u200b\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200b\u200b\u200b\u200b\u200c\u200b\u200c\u200c\u200b\u200c\u200b\u200b\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200c\u200b\u200c\u200c\u200c\u200b\u200b\u200c\u200c\u200b\u200c\u200b\u200b\u200b\u200b\u200c\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200b\u200b\u200b\u200b\u200b\u200babout the spare key.</code><br>"
+                 "Copy that line into a tool that shows code points &mdash; the characters are there, "
+                 "they simply do not draw.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{xx-nnnn}</code>",
+        "flag": "FLAG{ap-7741}",
+        "points": 150,
+        "notes": [
+            ("Two states is all a channel needs", "Steganography does not require a special file format. Any channel that can carry two distinguishable states can carry a payload: a pair of invisible code points, upper versus lower case, one space versus two, even the gap between packets. The carrier only has to look ordinary to whoever is reading it for sense."),
+            ("Why zero-width characters are the favourite", "They are legal Unicode, they render as nothing, and they survive copy-paste through chat clients, ticketing systems, documents and email &mdash; anything that preserves Unicode rather than stripping to ASCII. That makes them equally useful for smuggling data out and for watermarking a document so a leak can be traced back to the person it was issued to."),
+            ("How to see them", "Any hex or code-point view exposes them instantly. In Python, <code>[hex(ord(c)) for c in text]</code> shows the run. On the command line <code>hexdump -C</code> does the same. The giveaway before you look is a size or character count that does not match the visible text."),
+            ("Key tools", "<code>python3</code> with <code>ord()</code> / <code>unicodedata</code> &nbsp;&middot;&nbsp; CyberChef's <i>Escape Unicode Characters</i> &nbsp;&middot;&nbsp; <code>hexdump -C</code> &nbsp;&middot;&nbsp; an editor with \u201cshow invisibles\u201d &nbsp;&middot;&nbsp; for defence, normalise or strip non-printing code points on input"),
+        ],
+    },
+    {
+        "id": 77, "title": "77 \u00b7 The Press Sheet",
+        "category": "Text Stego", "module": "stego",
+        "skill": "Reading a payload carried in letter case",
+        "story": "A press sheet came back from the typist looking broken. Management assumed a faulty "
+                 "shift key and sent it out anyway. The author had insisted, in writing, that nothing "
+                 "be corrected.<br><br>"
+                 "Ignore the words. Walk the letters in order and read the <b>case</b>: a capital is a "
+                 "1 bit, a lowercase letter is a 0 bit. Eight bits to a character, stop at the null "
+                 "byte. Spaces and punctuation are not letters &mdash; skip them.<br><br>"
+                 "<code class='block-code'>tHE LabEl pREss ShEeT CAmE Back FrOM tHe tYPist looKIng BRokEN so mAnaGEMenT assumed a faulty shift key and sent it out regardless even though he had insisted in writing that nothing whatever be corrected</code><br><br>"
+                 "<b>Flag format:</b> <code>FLAG{xxx-nnnn}</code>",
+        "flag": "FLAG{rev-0319}",
+        "points": 175,
+        "notes": [
+            ("The payload is the formatting, not the text", "Here the words are the cover and the capitalisation is the message. A reviewer reading for meaning sees a typo-ridden document; a reviewer reading the <i>shape</i> of it sees a bitstream. This is why \u201cit reads fine\u201d is not a review of whether a document carries data."),
+            ("Capacity and its limits", "One letter carries one bit, so eight letters carry a single character. That is a low rate &mdash; this paragraph needs over seventy letters to hide nine characters &mdash; but it needs no attachment, no special encoding and no tooling at the far end. Low-capacity channels are the hardest to notice for exactly that reason."),
+            ("Where the trail stops being subtle", "Nothing automated flags odd capitalisation, but a human proofreader does. That tension is the point: the payload survives only as long as nobody is allowed to \u201ctidy\u201d the file, which is why the author insisted it ship uncorrected. Run a formatter or a sentence-case fixer over this and the message is destroyed."),
+            ("Key tools", "A three-line loop over <code>str.isupper()</code> is the whole decoder &nbsp;&middot;&nbsp; CyberChef can do it with <i>Fork</i> and conditionals &nbsp;&middot;&nbsp; for defence, normalising case on ingest removes the channel entirely &mdash; at the cost of the document's real formatting"),
+        ],
+    },
+    {
+        "id": 78, "title": "78 \u00b7 Read It Downwards",
+        "category": "Text Stego", "module": "stego",
+        "skill": "Spotting an acrostic / null cipher",
+        "story": "Seven lines of sleeve notes. The label never printed an author credit, and the writer "
+                 "claimed he signed everything \u2014 just never where anyone looked.<br><br>"
+                 "<code class='block-code'>Heavy brass on the chorus, mixed too hot for the room\n"
+                 "And the second verse never made the pressing at all\n"
+                 "Later the engineer swore he cut it in one take\n"
+                 "Vinyl remembers what the paperwork forgot\n"
+                 "After closing, the stall keeper counted the sleeves twice\n"
+                 "Regret is a cheap rhyme and he never once used it\n"
+                 "Dust on the run-out groove spells more than a date</code><br><br>"
+                 "Read the first letter of each line, top to bottom. That is the name he signed.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{name}</code>, lowercase",
+        "flag": "FLAG{halvard}",
+        "points": 125,
+        "notes": [
+            ("The oldest trick in the book, and still effective", "An acrostic &mdash; historically a <b>null cipher</b> &mdash; hides a message in the position of ordinary words rather than in their content. Every character of the cover text is real language, so there is no encoding to detect, no unusual byte, and no size anomaly. Only the reading order is secret."),
+            ("Why automated detection struggles", "Statistical stego detection looks for distributions that do not fit the carrier: odd pixel noise, unusual code points, impossible compression ratios. A null cipher produces none of those, because the carrier <i>is</i> a legitimate document. Catching one generally needs a human who is suspicious of the format, or a tool that brute-forces reading orders and tests the output against a dictionary."),
+            ("Variants worth recognising", "First letter of each line is the classic, but the same idea runs on the first word of each sentence, the last letter of each paragraph, every <i>n</i>th word, or the first letter after each punctuation mark. When you suspect one and the obvious reading fails, change the stride before you abandon the theory."),
+            ("Key tools", "No tool required &mdash; but <code>cut -c1</code> or <code>awk '{print substr($0,1,1)}'</code> reads a first-letter acrostic straight out of a file &nbsp;&middot;&nbsp; CyberChef's <i>Extract</i> operations help on larger texts &nbsp;&middot;&nbsp; for longer documents, script the common strides and eyeball the output"),
+        ],
+    },
+    {
+        "id": 79, "title": "79 \u00b7 One Frame, Twenty Minutes",
+        "category": "Image Stego", "module": "stego",
+        "skill": "Extracting an LSB payload from an image",
+        "story": "A corridor camera looped a single still for twenty minutes. The frame looks like any "
+                 "other frame &mdash; because nothing in it changed by more than one unit.<br><br>"
+                 "Download <a href='/files/corridor_still.png'>corridor_still.png</a>. The message is in "
+                 "the <b>least significant bit of the red channel</b>, read pixel by pixel left to right "
+                 "and top to bottom, eight bits to a character, stopping at a null byte.<br><br>"
+                 "It is a 24&times;12 RGB PNG with no filtering, so the pixel data decompresses straight "
+                 "to rows of <code>RGB</code> triples.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{xxxxx-xx}</code>",
+        "flag": "FLAG{vault-b2}",
+        "points": 200,
+        "notes": [
+            ("Why the bottom bit is free real estate", "In an 8-bit channel the least significant bit changes the value by 1 in 256. That is below the threshold at which an eye distinguishes two shades, and well inside the noise of any real camera sensor. An image with every red LSB rewritten looks identical to the original, which is why LSB is the first technique anyone reaches for."),
+            ("It only works on lossless formats", "PNG, BMP and uncompressed TIFF preserve exact pixel values, so the payload survives. JPEG does not: it quantises in the frequency domain and throws away precisely the low-order detail the payload lives in. Save an LSB-stego PNG as JPEG and the message is gone &mdash; which is also a cheap sanitisation control."),
+            ("Detecting it", "You do not find LSB stego by looking; you find it statistically. Natural images have correlated low-order bits, and a payload makes them look random. Chi-square and RS analysis flag that, and a bit-plane view makes a payload visible as structure in a plane that should be noise. The practical control on a sensitive network is to re-encode or strip images on egress rather than to try to detect every case."),
+            ("Key tools", "<code>zsteg</code> names this exact case <code>b1,r,lsb,xy</code> &nbsp;&middot;&nbsp; <code>stegsolve</code> for bit-plane browsing &nbsp;&middot;&nbsp; <code>steghide</code> for password-protected payloads &nbsp;&middot;&nbsp; Python with <code>Pillow</code>, or <code>zlib</code> plus <code>struct</code> for a dependency-free decode"),
+        ],
+    },
+    {
+        "id": 80, "title": "80 \u00b7 Louder Than It Should Be",
+        "category": "Audio Stego", "module": "stego",
+        "skill": "Extracting an LSB payload from 16-bit PCM audio",
+        "story": "An unlisted cassette, transferred to WAV by the estate. One loop, a bassline, and more "
+                 "hiss than a recording this quiet has any business carrying.<br><br>"
+                 "Download <a href='/files/four_track.wav'>four_track.wav</a> &mdash; 16-bit mono PCM at "
+                 "8&nbsp;kHz. Take the <b>least significant bit of every sample</b>, in order, eight bits "
+                 "to a character, and stop at the null byte.<br><br>"
+                 "Python's <code>wave</code> module reads the frames in about four lines; "
+                 "<code>struct</code> unpacks them as signed 16-bit little-endian.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{xxxx-nn}</code>",
+        "flag": "FLAG{loop-44}",
+        "points": 225,
+        "notes": [
+            ("Audio is a high-capacity carrier", "Flipping the bottom bit of a 16-bit sample shifts the level by one part in 32,768 &mdash; far below audibility, and below the noise floor of any analogue transfer. At 8&nbsp;kHz mono that is 1,000 bytes of payload per second of audio; at CD rates in stereo it is over 11&nbsp;kB per second. Capacity is why audio and video are attractive carriers."),
+            ("Sample width is the thing to check first", "The technique depends on the container being uncompressed PCM. 16-bit is the common case, but 8-bit samples make a one-unit change 256 times more audible, and 24-bit hides a payload even better. Compressed formats &mdash; MP3, AAC, Opus &mdash; destroy the low-order bits the same way JPEG does, so a payload does not survive the conversion."),
+            ("Hearing is not detecting", "As with images, detection is statistical rather than perceptual: the LSB sequence of natural audio is not uniformly random, and a payload makes it so. A spectrogram will not show LSB stego at all &mdash; though it is exactly how you would spot a <i>different</i> trick, an image or text drawn into the frequency domain, which is worth checking whenever audio is the carrier."),
+            ("Key tools", "Python's <code>wave</code> plus <code>struct</code>, no dependencies &nbsp;&middot;&nbsp; <code>Audacity</code> for waveform and spectrogram views &nbsp;&middot;&nbsp; <code>sox</code> for format conversion and stats &nbsp;&middot;&nbsp; <code>steghide</code> supports WAV &nbsp;&middot;&nbsp; <code>sonic-visualiser</code> for spectrogram work"),
+        ],
+    },
+    {
+        "id": 81, "title": "81 \u00b7 Past the End Marker",
+        "category": "File Structure", "module": "stego",
+        "skill": "Finding data appended beyond a file's end marker",
+        "story": "A scanned record sleeve from a bootleg stall. It opens correctly in every viewer and "
+                 "the image is exactly what it claims to be &mdash; but the file is longer than the image "
+                 "it contains.<br><br>"
+                 "Download <a href='/files/sleeve_scan.png'>sleeve_scan.png</a>. A PNG ends at its "
+                 "<code>IEND</code> chunk; every byte after that is ignored by decoders and carried along "
+                 "by every copy. Read what was appended, and take the catalogue value it names.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{xxxxxx-nn}</code>",
+        "flag": "FLAG{sleeve-12}",
+        "points": 125,
+        "notes": [
+            ("Decoders stop reading; files do not stop existing", "Most formats declare their own end: PNG has <code>IEND</code>, JPEG has the <code>FFD9</code> end-of-image marker, GIF has <code>3B</code>. A decoder stops there and renders a perfectly valid image. The operating system still stores whatever follows, and every copy, upload and email carries it along untouched."),
+            ("The polyglot version of the same trick", "Because ZIP's index sits at the <i>end</i> of the archive, a PNG with a ZIP appended is simultaneously a valid image and a valid archive &mdash; open it in a viewer and it is a picture, rename it <code>.zip</code> and it unpacks. That is the classic CTF polyglot, and the same property makes appended archives a real delivery technique."),
+            ("This one is easy to catch", "Unlike LSB, appended data needs no statistics to find. The file size will not match the image dimensions, <code>binwalk</code> reports embedded signatures, and <code>strings</code> prints the payload if it is text. Any honest file-integrity check notices it. It survives because nobody looks, not because it hides well."),
+            ("Key tools", "<code>binwalk</code> &nbsp;&middot;&nbsp; <code>strings</code> &nbsp;&middot;&nbsp; <code>xxd</code> / <code>hexdump -C</code> to find the marker &nbsp;&middot;&nbsp; <code>foremost</code> and <code>bulk_extractor</code> to carve embedded files &nbsp;&middot;&nbsp; <code>exiftool</code> reports trailing data &nbsp;&middot;&nbsp; re-encoding an image on upload strips it"),
+        ],
+    },
+]
+
+
 # ── Modules / tracks ──────────────────────────────────────────────────────────
 # The ladder outgrew a single grid at ~20 cards, so challenges are grouped into
 # tracks. `module` on each challenge is the slug; anything without one falls back
@@ -1614,6 +1752,12 @@ MODULES = [
         "level": "Specialist",
         "blurb": "Industrial control systems: read Modbus, watch an unauthenticated write "
                  "open a breaker, pull credentials off Telnet, and apply the SRP triad.",
+    },
+    {
+        "slug": "stego", "name": "Steganography & Hidden Data", "icon": "\U0001f9e9", "section": "Fundamentals",
+        "level": "Core skill",
+        "blurb": "Finding what a file is not showing you: zero-width characters, letter "
+                 "case, acrostics, image and audio LSB, and data appended past the end marker.",
     },
 ]
 MODULE_BY_SLUG = {m["slug"]: m for m in MODULES}
@@ -2258,6 +2402,42 @@ DOC_LINKS.update({
     73: ["OT_101_From_IT_to_OT.pdf", "OT_ICS_Hacking_Protocols_and_Tools.pdf"],
     74: ["OT_ICS_Hacking_Protocols_and_Tools.pdf", "Getting_Started_with_Wireshark.pdf"],
     75: ["OT_101_From_IT_to_OT.pdf", "OT_ICS_Hacking_Protocols_and_Tools.pdf"],
+})
+
+# ── Steganography & Hidden Data (76-81) ─────────────────────────────────────
+HINT_TIERS.update({
+    76: [("Nudge", "The visible sentence is the cover, not the message. Count the characters in that line and compare with what you can see &mdash; the difference is the payload."),
+         ("Method", "Print the code point of every character. Two of them are invisible and alternate: <code>U+200B</code> and <code>U+200C</code>. Map one to 0 and the other to 1, group into eight, and decode as ASCII until the null byte."),
+         ("Exact command", "<code>python3 -I -c \"t=open('note.txt',encoding='utf-8').read();b=''.join('1' if c=='\\u200c' else '0' for c in t if c in '\\u200b\\u200c');print(''.join(chr(int(b[i:i+8],2)) for i in range(0,len(b)-7,8)))\"</code> &nbsp;&mdash; paste the line into <code>note.txt</code> first")],
+    77: [("Nudge", "Nothing is wrong with the words. Read the shape of the text instead: which letters are capitals, and in what order?"),
+         ("Method", "Walk the string, keep only alphabetic characters, and emit 1 for uppercase and 0 for lowercase. Eight bits is one character; stop when you hit the null byte."),
+         ("Exact command", "<code>python3 -I -c \"t=open('sheet.txt').read();b=''.join('1' if c.isupper() else '0' for c in t if c.isalpha());print(''.join(chr(int(b[i:i+8],2)) for i in range(0,len(b)-7,8)))\"</code>")],
+    78: [("Nudge", "He signed it where nobody reads. The lines are deliberately seven, and the first character of each is doing the work."),
+         ("Method", "Take the first letter of every line, top to bottom, and read them as one word. Lowercase it for the flag."),
+         ("Exact command", "<code>cut -c1 sleeve_notes.txt | tr -d '\\n' | tr 'A-Z' 'a-z'</code>")],
+    79: [("Nudge", "Nothing in the picture changed by more than one unit, so do not look at the picture. Look at the bottom bit of each red value."),
+         ("Method", "Decompress the IDAT data, strip the per-row filter byte (it is 0 on every row), then walk the RGB triples in order taking <code>red &amp; 1</code>. Group into eight and decode until the null byte."),
+         ("Exact command", "<code>zsteg -E b1,r,lsb,xy corridor_still.png</code> &nbsp;&middot;&nbsp; dependency-free: <code>python3 -I -c \"import zlib,struct;d=open('corridor_still.png','rb').read();i=d.index(b'IDAT');raw=zlib.decompress(d[i+8:d.index(b'IEND')-4]);w=24;px=[raw[y*(w*3+1)+1+x*3] for y in range(12) for x in range(w)];b=''.join(str(v&1) for v in px);print(''.join(chr(int(b[j:j+8],2)) for j in range(0,len(b)-7,8)).split(chr(0))[0])\"</code>")],
+    80: [("Nudge", "The hiss is the point. A 16-bit sample changed by one is inaudible &mdash; so read the bottom bit of every sample rather than listening."),
+         ("Method", "Open the file with Python's <code>wave</code> module, read all frames, unpack them as signed 16-bit little-endian, and take <code>sample &amp; 1</code> in order. Eight bits per character, stop at the null byte."),
+         ("Exact command", "<code>python3 -I -c \"import wave,struct;w=wave.open('four_track.wav','rb');f=w.readframes(w.getnframes());s=struct.unpack('&lt;%dh'%(len(f)//2),f);b=''.join(str(v&amp;1) for v in s);print(''.join(chr(int(b[i:i+8],2)) for i in range(0,len(b)-7,8)).split(chr(0))[0])\"</code>")],
+    81: [("Nudge", "The image is genuine and complete. Ask instead where the PNG officially ends, and whether the file stops there too."),
+         ("Method", "Find the <code>IEND</code> chunk &mdash; the last four bytes after it are its CRC, and anything beyond that is appended data no decoder reads. Print it as text."),
+         ("Exact command", "<code>strings sleeve_scan.png | tail -2</code> &nbsp;&middot;&nbsp; or <code>binwalk sleeve_scan.png</code> to see it reported as trailing data")],
+})
+
+TAKEAWAYS.update({
+    76: "Any channel with two distinguishable states can carry data. Invisible code points survive copy-paste, so normalise or strip non-printing characters on input.",
+    77: "The payload can be the formatting rather than the text. A document that \u201creads fine\u201d has not been checked for hidden data.",
+    78: "A null cipher hides the reading order, not the characters, so there is no anomaly to detect statistically. Suspect the format, not the bytes.",
+    79: "Changing a pixel by one is invisible to the eye but not to statistics. Re-encode or strip images leaving a sensitive network rather than hoping to detect every payload.",
+    80: "Audio carries roughly a kilobyte per second of payload in its bottom bits, inaudibly. Lossy conversion destroys it \u2014 which is both the limitation and the control.",
+    81: "A decoder stopping at the end marker does not mean the file stops there. Appended data is trivially found and trivially stripped, so check for it and re-encode on upload.",
+})
+
+DOC_LINKS.update({
+    76: ["Think_Like_a_Hacker_CTF.pdf"],
+    81: ["Think_Like_a_Hacker_CTF.pdf"],
 })
 
 _HINT_MARKER = "<b>Hint:</b>"

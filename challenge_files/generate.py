@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Generate all static challenge files for BERA Cyber Training Academy."""
 import base64
+import math
 import os
 import struct
+import wave
 import zlib
 
 import pathlib
@@ -506,6 +508,69 @@ srp_precedence = {flag75}
 last_review    = 2026-11-01
 reviewer       = d.lindqvist
 """)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MODULE: Steganography & Hidden Data
+# ═══════════════════════════════════════════════════════════════════════════════
+# Topics 76-78 carry their payload inline in app.py (zero-width characters,
+# letter case, an acrostic). Only the three carrier files are built here.
+
+def _png_chunk(name, data):
+    c = name + data
+    return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c) & 0xffffffff)
+
+
+def _rgb_png(pixels, w, h):
+    """Colour type 2, 8-bit, filter 0 on every row so the LSBs are trivially readable."""
+    raw = b""
+    for y in range(h):
+        raw += b"\x00"
+        for x in range(w):
+            raw += bytes(pixels[y * w + x])
+    return (b"\x89PNG\r\n\x1a\n"
+            + _png_chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + _png_chunk(b"IDAT", zlib.compress(raw))
+            + _png_chunk(b"IEND", b""))
+
+
+def _bits(s):
+    return "".join(f"{b:08b}" for b in s.encode())
+
+# ── Challenge 79: LSB of the red channel, row-major, NUL-terminated ────────
+flag79 = "FLAG{vault-b2}"
+_bits79 = _bits("vault-b2\0")
+_W, _H = 24, 12
+_px = []
+for i in range(_W * _H):
+    # flat grey-blue corridor still; a +/-1 change to red is invisible
+    _px.append([90 + (i * 7) % 11, 96 + (i * 5) % 9, 110 + (i * 3) % 13])
+for i, _bit in enumerate(_bits79):
+    _px[i][0] = (_px[i][0] & 0xFE) | int(_bit)
+with open(f"{OUT}/corridor_still.png", "wb") as f:
+    f.write(_rgb_png([tuple(p) for p in _px], _W, _H))
+
+# ── Challenge 80: LSB of every 16-bit PCM sample, NUL-terminated ───────────
+flag80 = "FLAG{loop-44}"
+_bits80 = _bits("loop-44\0")
+_samples = []
+for n in range(4000):
+    v = int(1200 * math.sin(n / 9.0)) + ((n * 37) % 23) - 11
+    _samples.append(max(-32768, min(32767, v)))
+for i, _bit in enumerate(_bits80):
+    _s = (_samples[i] & 0xFFFE) | int(_bit)
+    _samples[i] = struct.unpack("<h", struct.pack("<H", _s & 0xFFFF))[0]
+with wave.open(f"{OUT}/four_track.wav", "wb") as _w:
+    _w.setnchannels(1)
+    _w.setsampwidth(2)
+    _w.setframerate(8000)
+    _w.writeframes(b"".join(struct.pack("<h", s) for s in _samples))
+
+# ── Challenge 81: payload appended past the PNG IEND marker ────────────────
+flag81 = "FLAG{sleeve-12}"
+_cover = _rgb_png([(40 + (i % 17), 38, 44) for i in range(16 * 16)], 16, 16)
+with open(f"{OUT}/sleeve_scan.png", "wb") as f:
+    f.write(_cover + b"\n-- sleeve scan v2 --\ncatalogue: sleeve-12\n")
 
 print("All challenge files generated.")
 for fn in sorted(os.listdir(OUT)):
