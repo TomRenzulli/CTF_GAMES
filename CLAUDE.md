@@ -31,7 +31,7 @@ BERACTF/
 ├── CLAUDE.md                 # This file
 ├── static/                   # Self-hosted JetBrains Mono (woff2) + fonts.css + OFL.txt
 ├── docs/                     # Help material shown on the /docs tab — drop files in here
-├── theme_ctfs/               # Self-contained HTML theme CTFs for the /theme-ctfs tab (alpha-fox-zero.html, night-ledger.html)
+├── theme_ctfs/               # Self-contained HTML theme CTFs for the /theme-ctfs tab (one file per CTF; 7 so far)
 ├── docs_src/                 # HTML+CSS sources for the quick-reference PDFs (regenerate, don't re-author)
 │   ├── Beginner's Guide to Cyber & CTFs.pdf
 │   ├── CTF_VM_Setup_Guide.pdf
@@ -61,6 +61,7 @@ Challenges are grouped into tracks (`module` on each challenge; `MODULES` define
 | 📊 Log Analysis & Detection | 4 | 675 | The blue-team track. Find the one success in a brute force, the 200 among the 404s, impossible travel, and evidence an attacker tried to destroy. |
 | 📧 Phishing & Email Forensics | 4 | 675 | Triage real .eml files: trace Received hops to the true origin, read SPF/DKIM/DMARC, unmask deceptive links, decode attachments safely. |
 | 🏭 OT / ICS Fundamentals | 4 | 950 | Industrial control systems: read a Modbus/TCP poll loop, watch an unauthenticated coil write open a breaker, recover credentials from cleartext Telnet, and rank an OT change against the SRP triad. Restored from `c23bfad` on 2026-12-20. |
+| 🔗 API Security | 6 | 750 | Where most of the attack surface actually is: BOLA on a secondary identifier, a live route the spec never mentioned, mass assignment, a response wider than the screen, a rate limit counting addresses instead of accounts, and what a request signature does not cover. Built 2026-12-29 alongside the Undocumented theme CTF. Data inline. |
 | 🧩 Steganography & Hidden Data | 6 | 1000 | Finding what a file is not showing you: zero-width characters, letter case, an acrostic, image and audio LSB, and data appended past the end marker. Built 2026-12-20 to cover the technique six theme-CTF rooms rely on. |
 | 🔌 Networking 101 | 6 | 600 | Fundamentals the other tracks assume: subnet/broadcast math, CIDR host counts, public vs private (RFC 1918), well-known ports, routing tables, DNS resolution order. All data is inline — no downloads. |
 | 🔧 Troubleshooting 101 | 6 | 775 | Diagnose a fault from real command output: dead link (NO-CARRIER), DNS vs connectivity, wrong subnet mask, missing default route, duplicate IP, firewall silently dropping a traceroute. Data inline. |
@@ -223,11 +224,30 @@ formatting, so any cleanup destroys them:
 - **79-81**'s artifacts are rebuilt by `generate.py`; the payloads are NUL-terminated,
   and 79 depends on PNG filter type 0 on every row.
 
+### 🔗 API Security
+All six carry their evidence inline — no artifacts, no `/files/` downloads.
+| # | Title | Category | Skill taught | Pts |
+|---|-------|----------|--------------|-----|
+|82|Whose Object Is It|Object Authorization|Spotting broken object-level authorization (BOLA)|100|
+|83|The Route Nobody Documented|API Inventory|Diffing a published spec against the live route table|100|
+|84|Fields You Did Not Send|Mass Assignment|Recognising mass assignment in an update handler|125|
+|85|More Than the Screen Shows|Data Exposure|Finding sensitive fields a client filters but the API returns|125|
+|86|Counting the Tries|Rate Limiting|Reading a distributed brute force past a per-address rate limit|150|
+|87|Signed, Not Sealed|API Authentication|Finding what a request signature does not cover|150|
+
+The evidence here is **deliberately not the same data** as the corresponding rooms in the
+Undocumented theme CTF (different account, route, field, log and request ids), so a
+student who has played that CTF still has to do the work. Keep it that way if you edit
+either side. 87's four signatures are **real HMAC-SHA256 values** over
+`METHOD\npath\nx-ts` with a fixed secret — a student can reproduce them with `openssl`,
+and the puzzle depends on two of them being identical, so do not hand-edit a signature,
+a path or a timestamp in that story.
+
 ---
 
-## Inline-data tracks (networking, troubleshooting, protocols, routing, linux, windows, security)
-Seven tracks follow this pattern (slugs `networking`, `troubleshooting`, `protocols`,
-`routing`, `linux`, `windows`, `security`). Unlike the packet/log/email tracks, these
+## Inline-data tracks (networking, troubleshooting, protocols, routing, linux, windows, security, api)
+Eight tracks follow this pattern (slugs `networking`, `troubleshooting`, `protocols`,
+`routing`, `linux`, `windows`, `security`, `api`). Unlike the packet/log/email tracks, these
 carry **no artifacts**: the data a student needs (`ip route`, `ss -tlnp`, a DHCP log, an
 `ls -l`, a Windows event, a GPO dump, a hash, a routing table) is pasted into each
 challenge `story` inside a `<code class='block-code'>` block — so there are no
@@ -294,12 +314,12 @@ Everything else is a **study guide**: the same material, re-ordered to read as a
 reference chapter, with an *ungraded* self-check instead of a scored flag.
 
 - `CTF_MODULES` / `GUIDE_MODULES`, `CTF_SLUGS` / `GUIDE_SLUGS` and `is_guide(challenge)`
-  derive from that one key. `CTF_CHALLENGES` (20, 2,575 pts) and `GUIDE_TOPICS` (51)
+  derive from that one key. `CTF_CHALLENGES` (20, 2,575 pts) and `GUIDE_TOPICS` (67)
   split `CHALLENGES`.
 - **Scoring is CTF-only.** `TOTAL_POINTS` and `TOTAL_CHALLENGES` count the CTF track
   alone, and `get_score()` sums only `CTF_CHALLENGES`, so guide topics cannot inflate
   the header chip or the progress bar. `topics_reviewed()` counts guide topics done.
-  The header chip reads `Guides read: n/61 | CTF: n/2575 pts`.
+  The header chip reads `Guides read: n/67 | CTF: n/2575 pts`.
 - **`/` is the study-guide library** (nav label **Study Guides**), listing
   `GUIDE_MODULES` only, grouped by the sections that still have a guide in them.
   Track cards show topics reviewed, never points.
@@ -487,6 +507,60 @@ unrevoked key of 5. The page's own JS then graded 9/9 and rejected 9 near-miss d
 Answer key is **not** in the repo. Guessability caveat from Krampus Protocol applies here
 too and more sharply: most answers are report IDs drawn from a visible list of five to
 seven.
+
+Seventh theme CTF is **Undocumented** (`theme_ctfs/undocumented.html`) — an authorised
+pre-launch API assessment in 9 endpoints (`API{...}` flags, 1,900 pts, 2.5-hour change-freeze
+clock). A courier platform's mobile app, partner integration and warehouse console are all
+the same gateway, and nobody has compared the published specification to the live route
+table in eleven months. Endpoints: `inventory`/`bola`/`auth`/`bfla`/`mass`/`rate`/`graphql`/
+`cors`/`handover`, covering shadow-endpoint discovery by spec diff, BOLA on a secondary
+identifier, HMAC request signing that omits the body (and therefore replays), function-level
+authorization on a verb the policy forgot, mass assignment, a per-address rate limit defeated
+by sixteen addresses, an unprotected GraphQL mutation behind a single gateway rule, and a
+prefix-matched CORS allowlist reflected with credentials. Same engine as the others:
+client-side SHA-256 grading against `D.hashes`, progress in `localStorage` key `ud-state`,
+system fonts only. Visually it is the odd one out on purpose — mono throughout, HTTP-verb
+colour coding, a 3×3 console of route cards whose status LED goes 401 → 200.
+
+**It carries HMAC-SHA256**, the same ipad/opad construction as Krampus Bounty, because the
+`auth` bench genuinely signs rather than pretending to. `function hmac` is again declared
+before the `const cat` it calls — fine, since it is only invoked from an event handler;
+**do not reorder those into a call at module scope.** The six captured signatures were
+produced by Python `hmac` at generation time and the page's own implementation was checked
+against all six: every one must verify, and exactly one signature must be carried by two
+captures. If an edit makes a signature fail, the room's lesson inverts and the puzzle breaks.
+
+**Per-endpoint hazards.** `inventory` is a diff of two tables: the spec and the route table
+must stay in step, with exactly one live business route missing from the spec and exactly
+one documented operation (`rider_vehicles`) missing from the gateway as the distractor in
+the other direction — add a second of either and the room has two answers. In `mass` the
+answer is the one entitlement field that is simultaneously *different* on the staff account,
+*internal* and *stored*; `payout_account` is kept out of the entitlement table precisely
+because it would otherwise be a second candidate, so do not "complete" that table from the
+model. In `rate` the highest-volume account is deliberately not the one that fell, and the
+memo's five-per-address-per-minute ceiling is actually true of the log — regenerate rather
+than hand-editing lines. In `cors` the flaw is a **prefix** match, so every refused origin
+must be one a prefix match would refuse (a suffix-match variant would make `notcontoso.com`
+a second answer). The seal is keyed on the `bola`, `mass` and `graphql` answers joined with
+slashes, in that order, lowercase, so changing any of those three means regenerating
+`D.handover.sealed` (the key is in the organizer key, not here).
+`API{all_endpoints_are_authenticated}`, planted as the gateway vendor's acceptance-note
+quote, is a deliberate decoy — the grader names it as the claim the engagement exists to
+disprove.
+
+Puzzle data was machine-generated, then re-solved by an independent script (9/9) with
+uniqueness asserted: 1 undocumented business route of 16, 1 cross-tenant 200 of 9 probes,
+1 reused signature of 6 captures, 1 uncovered privileged verb of 7 probes, 1 stored
+internal field of 8 entitlements, 1 brute-forced account that is not the loudest of 4,
+1 mutation of 8 in neither the client catalogue nor the resolver audit, and 1 reflected
+non-allowlisted origin of 8 preflights. The page's own JS was then run under node twice:
+once to confirm it grades all nine and rejects 16 near-misses, and once against a DOM stub
+so that every evidence renderer, the console and the endpoint view actually execute. No
+answer appears in the shipped file in cleartext. Answer key is **not** in the repo.
+The guessability caveat recorded for Krampus Protocol applies here too.
+
+Content is fictional throughout and uses only reserved names: `contoso.com`, `.example`
+hosts, and the `203.0.113.0/24` and `198.51.100.0/24` documentation address blocks.
 
 ### Header
 The brand text in the top-left is an `<a href="/">` (`.brand` class) — the home button.

@@ -1668,6 +1668,250 @@ CHALLENGES += [
     },
 ]
 
+CHALLENGES += [
+    # 82-87: API Security. Built 2026-12-29 alongside the Undocumented theme CTF,
+    # which assumes every idea in this track. All data is inline -- no artifacts,
+    # no /files/ downloads. The evidence here is deliberately NOT the same data as
+    # the theme CTF's: a student who has played it still has to do the work.
+    {
+        "id": 82, "title": "82 \u00b7 Whose Object Is It",
+        "category": "Object Authorization", "module": "api",
+        "skill": "Spotting broken object-level authorization (BOLA)",
+        "story": "An API is a filing cabinet with a clerk in front of it. Authentication asks who you "
+                 "are; <b>object-level authorization</b> asks, for every single record you reach for, "
+                 "whether it is yours. Miss it on one handler and the clerk hands over anybody's file "
+                 "to anyone who knows how to ask.<br><br>"
+                 "Six probes were run against a parcel API with one bearer token, belonging to "
+                 "<code>cus-2210</code>. The <code>customer</code> column is the account named in the "
+                 "response body, not the account that asked.<br><br>"
+                 "<code class='block-code'>probe  request                                       status  customer\n"
+                 "pb-01  GET /v2/parcels/41802                         200     cus-2210\n"
+                 "pb-02  GET /v2/parcels/41877                         403     \u2014\n"
+                 "pb-03  GET /v2/parcels/41802/receipt?ref=RCP-9C14D2  200     cus-2210\n"
+                 "pb-04  GET /v2/parcels/41877/receipt?ref=RCP-2E70B8  200     cus-6903\n"
+                 "pb-05  GET /v2/riders/2210                           200     cus-2210\n"
+                 "pb-06  GET /v2/riders/5544                           403     \u2014</code><br>"
+                 "The <code>RCP-</code> reference is printed on the shipping label and shown on the "
+                 "public tracking page, because support staff need customers to read one out over the "
+                 "phone. It was never meant to be a credential.<br><br>"
+                 "Name the customer whose record came back to the wrong caller.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{cus-nnnn}</code>",
+        "flag": "FLAG{cus-6903}",
+        "points": 100,
+        "notes": [
+            ("What BOLA is", "Broken Object Level Authorization is first on the OWASP API Security Top 10 because it is both the most common API flaw and the cheapest to exploit: no tooling, no payload, just a different number in the URL. The server authenticated you correctly and then failed to ask the second question &mdash; whether this particular object belongs to you."),
+            ("It hides behind the second identifier", "The pattern to recognise is a handler that enforces ownership on the obvious identifier and ignores a secondary one: a reference, a slug, an export id, a share link, an invoice number. The check lives on the parcel id, so the parcel id is safe; the receipt is served by reference, and nothing checks who owns a reference. A 403 on one route tells you nothing about the next."),
+            ("Why it survives review", "Nothing looks wrong. The route list is sensible, the authentication works, the test suite passes because it only ever tests a caller fetching their own record, and the flaw is invisible in a scan that does not hold two accounts at once. Finding it needs exactly that: two accounts, and every handler tried with each other's identifiers."),
+            ("Key tools", "Any intercepting proxy &mdash; <code>Burp Suite</code> (Autorize extension) or <code>OWASP ZAP</code> &mdash; replays one account's requests with the other's session &nbsp;&middot;&nbsp; <code>curl</code> with two tokens in two shell variables is enough &nbsp;&middot;&nbsp; for defence, centralise the ownership check in the data layer rather than per handler, and use unguessable identifiers as defence in depth, never as the control itself"),
+        ],
+    },
+    {
+        "id": 83, "title": "83 \u00b7 The Route Nobody Documented",
+        "category": "API Inventory", "module": "api",
+        "skill": "Diffing a published spec against the live route table",
+        "story": "You cannot secure, test or rate limit a route you do not know exists. The published "
+                 "specification is the inventory everybody trusts and the one most likely to be wrong, "
+                 "because it is maintained by hand while the gateway is maintained by deployments.<br><br>"
+                 "Here is the specification a courier platform publishes to its partners:<br><br>"
+                 "<code class='block-code'>operation       method  path\n"
+                 "list_parcels    GET     /v2/parcels\n"
+                 "get_parcel      GET     /v2/parcels/{id}\n"
+                 "create_parcel   POST    /v2/parcels\n"
+                 "get_receipt     GET     /v2/parcels/{id}/receipt\n"
+                 "get_rider       GET     /v2/riders/{id}\n"
+                 "update_rider    PATCH   /v2/riders/{id}</code><br>"
+                 "And here is what the gateway is actually serving, sorted by upstream service rather "
+                 "than by path, which is why nobody ever noticed:<br><br>"
+                 "<code class='block-code'>route    method  path                        upstream     hits/24h\n"
+                 "rt-0041  GET     /v2/parcels                 parcel-api     14,208\n"
+                 "rt-0042  POST    /v2/parcels                 parcel-api      5,119\n"
+                 "rt-0043  POST    /v2/parcels/{id}/relabel    label-svc         860\n"
+                 "rt-0044  GET     /v2/parcels/{id}            parcel-api     38,440\n"
+                 "rt-0045  GET     /v2/parcels/{id}/receipt    parcel-api      7,702\n"
+                 "rt-0046  GET     /healthz                    platform       86,400\n"
+                 "rt-0047  GET     /v2/riders/{id}             rider-api      29,615\n"
+                 "rt-0048  PATCH   /v2/riders/{id}             rider-api       1,904</code><br>"
+                 "<code>/healthz</code> is a platform probe: the load balancer is its only caller, and "
+                 "it sits outside the product specification on purpose. Find the business route that "
+                 "answers in production and appears in no specification.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{rt-nnnn}</code>",
+        "flag": "FLAG{rt-0043}",
+        "points": 100,
+        "notes": [
+            ("Shadow endpoints are the default state", "Every API accumulates them: a route shipped for a pilot and never withdrawn, an old version kept alive for one mobile release that never aged out, an internal tool exposed through the same gateway as the product. They skip the controls everything else gets, because the controls are applied from the spec and the spec does not mention them."),
+            ("Diff on method and path together", "A route can be undocumented in two directions, and only one of them is a finding. A documented operation with no gateway row is dead weight in the spec; a live route with no spec entry is attack surface. The same path with an extra verb is the sneakiest case of all, which is the next topic."),
+            ("Where the real inventory lives", "Derive it from the things that cannot lie: the gateway or ingress configuration, the framework's own route table (<code>flask routes</code>, <code>rails routes</code>, <code>django-admin show_urls</code>), and the access logs, which also tell you what is still being called. Then treat the published spec as a claim to be checked against that, rather than as the inventory itself."),
+            ("Key tools", "<code>kiterunner</code> and <code>ffuf</code> for discovering routes a spec omits &nbsp;&middot;&nbsp; <code>schemathesis</code> drives a spec against the live service and reports the drift &nbsp;&middot;&nbsp; <code>mitmproxy</code> or the gateway's own access log to see what is really being called &nbsp;&middot;&nbsp; generate the spec from the code in CI so the two cannot diverge silently"),
+        ],
+    },
+    {
+        "id": 84, "title": "84 \u00b7 Fields You Did Not Send",
+        "category": "Mass Assignment", "module": "api",
+        "skill": "Recognising mass assignment in an update handler",
+        "story": "A handler that writes whatever keys arrive in the request body is a handler that lets "
+                 "the caller decide which columns they may edit. Frameworks make this a one-liner, "
+                 "which is why it keeps happening: <code>record.update(**body)</code> is shorter than "
+                 "an allowlist, and it works perfectly until somebody sends a field the form never "
+                 "showed them.<br><br>"
+                 "<code>PATCH /v2/riders/{id}</code> does exactly that. The rider model:<br><br>"
+                 "<code class='block-code'>field            writable by  storage   read by\n"
+                 "display_name     rider        stored    the app\n"
+                 "phone            rider        stored    the app, re-verified by OTP\n"
+                 "trips_this_month internal     derived   recomputed on read from the trips table\n"
+                 "lifetime_value   internal     derived   recomputed on read from the ledger\n"
+                 "rate_plan        internal     stored    the fare service, on every trip\n"
+                 "legacy_vip       internal     stored    nothing \u2014 retired in March\n"
+                 "payout_account   internal     stored    the payouts worker</code><br>"
+                 "The app only ever sends the two rider-writable fields. The mobile client was "
+                 "captured sending this, and the response came back with all seven fields in it:<br><br>"
+                 "<code class='block-code'>PATCH /v2/riders/2210\n"
+                 "{\"display_name\": \"T. Okafor\"}</code><br>"
+                 "Discounted fares are decided by one field on this record. Name the single field a "
+                 "rider could add to that body to change what they are charged \u2014 it has to be "
+                 "internal rather than rider-writable, stored rather than derived (a derived field is "
+                 "recomputed on the next read, so setting it achieves nothing), and actually read by "
+                 "something that matters.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{field_name}</code>",
+        "flag": "FLAG{rate_plan}",
+        "points": 125,
+        "notes": [
+            ("It is a binding bug, not an authorization bug", "Which is exactly why authorization review misses it. The caller is authenticated, they are editing their own record, and the route's permission check passes honestly. The flaw is that the model's write surface is wider than the form's, and the request body &mdash; not the server &mdash; decides which part of it gets used."),
+            ("Three questions on every field", "Who may write it, where it is stored, and who reads it. A derived field is harmless to set because the next read overwrites it. A stored field nobody reads is harmless too, until a service starts reading it again. A stored field a billing, entitlement or permission check consults is the whole finding, and the retired field sitting next to it is the distractor."),
+            ("How to fix it properly", "Bind an explicit allowlist of writable fields, per role, per endpoint &mdash; Rails <code>strong_parameters</code>, Django serialiser <code>fields</code>, Pydantic models with the internal fields simply absent from the request schema. Better still, keep entitlement state out of the object the user is permitted to edit at all; a rider record and a billing record do not need to be the same row."),
+            ("Key tools", "An intercepting proxy to add fields to a captured request &nbsp;&middot;&nbsp; the API's own responses, which usually enumerate the model for you &mdash; the same over-wide serialiser that leaks fields also documents what to try writing &nbsp;&middot;&nbsp; <code>arjun</code> for discovering parameters a handler accepts but does not advertise &nbsp;&middot;&nbsp; for defence, schema validation with <code>additionalProperties: false</code>"),
+        ],
+    },
+    {
+        "id": 85, "title": "85 \u00b7 More Than the Screen Shows",
+        "category": "Data Exposure", "module": "api",
+        "skill": "Finding sensitive fields a client filters but the API returns",
+        "story": "The screen is not the API. When a mobile app shows four fields, that is the app "
+                 "choosing four fields out of whatever the server sent &mdash; and anybody can read "
+                 "the response the app filtered, because it arrived in their own browser or on their "
+                 "own phone. Filtering in the client is presentation, not security.<br><br>"
+                 "The rider profile screen displays a name, a phone number, a rating and a trip count. "
+                 "Here is what <code>GET /v2/riders/8812</code> actually returns to it:<br><br>"
+                 "<code class='block-code'>{\n"
+                 "  \"id\": 8812,\n"
+                 "  \"display_name\": \"A. Boateng\",\n"
+                 "  \"phone\": \"+1-555-0142\",\n"
+                 "  \"rating\": 4.87,\n"
+                 "  \"trips_this_month\": 23,\n"
+                 "  \"email\": \"a.boateng@contoso.com\",\n"
+                 "  \"date_of_birth\": \"1991-04-18\",\n"
+                 "  \"rate_plan\": \"retail\",\n"
+                 "  \"payout_account\": \"pa-5531\",\n"
+                 "  \"support_pin\": \"8260\",\n"
+                 "  \"fraud_score\": 0.12,\n"
+                 "  \"internal_notes\": \"escalated once, resolved\",\n"
+                 "  \"last_known_lat\": 39.9526,\n"
+                 "  \"last_known_lon\": -75.1652\n"
+                 "}</code><br>"
+                 "Ten fields never reach the screen. One of them is the value the support desk asks a "
+                 "caller to read out to prove who they are \u2014 which this endpoint hands to anyone "
+                 "who can call it. Report that value.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{pin_nnnn}</code>",
+        "flag": "FLAG{pin_8260}",
+        "points": 125,
+        "notes": [
+            ("One serialiser, every audience", "The usual cause is a single model serialiser reused by the mobile app, the admin console and the partner integration, because writing three was more work. Whoever added <code>support_pin</code> for the support tool added it for all three. The response is correct for the widest caller and wrong for every other one."),
+            ("Why it is worse than it looks", "A leaked identity-verification value is a social-engineering kit: the attacker now passes the support desk's own check and can move the phone number, which moves the OTP, which moves the account. Location, date of birth and a fraud score in the same payload make it a profile rather than a leak. And none of it appears in any screenshot, so nobody reviewing the app sees a problem."),
+            ("Where to look for it", "Open the network tab, or point a proxy at the app, and read what came back rather than what was drawn. Then compare the field list against what the screen uses. The same habit finds the mass-assignment surface from the previous topic: an over-wide response is usually an over-wide write path too."),
+            ("Key tools", "Browser devtools Network tab, or <code>mitmproxy</code> / <code>Burp</code> for a phone &nbsp;&middot;&nbsp; <code>jq 'keys'</code> to list the fields a response actually carries &nbsp;&middot;&nbsp; for defence, per-audience response schemas, <code>@expose</code>-style allowlists, and a CI check that fails when a response contains a field no client reads"),
+        ],
+    },
+    {
+        "id": 86, "title": "86 \u00b7 Counting the Tries",
+        "category": "Rate Limiting", "module": "api",
+        "skill": "Reading a distributed brute force past a per-address rate limit",
+        "story": "A rate limit is only a limit on the dimension it counts. This one-time-code endpoint "
+                 "allows five attempts per source address per sixty seconds, enforced at the gateway. "
+                 "There is no per-account counter and no lockout, codes are four digits, and a failed "
+                 "attempt does not invalidate the code.<br><br>"
+                 "<code class='block-code'>01:47:06  203.0.113.14   acct-0994  code=2201  401 bad_code\n"
+                 "01:47:17  203.0.113.19   acct-0731  code=5107  401 bad_code\n"
+                 "01:47:22  198.51.100.31  acct-0318  code=4419  200 verified\n"
+                 "01:47:28  203.0.113.23   acct-0994  code=2664  401 bad_code\n"
+                 "01:47:39  203.0.113.31   acct-0731  code=5936  401 bad_code\n"
+                 "01:47:50  203.0.113.38   acct-0994  code=3127  401 bad_code\n"
+                 "01:48:01  203.0.113.44   acct-0731  code=6765  401 bad_code\n"
+                 "01:48:09  198.51.100.76  acct-0552  code=7731  401 bad_code\n"
+                 "01:48:12  203.0.113.52   acct-0994  code=3590  401 bad_code\n"
+                 "01:48:23  203.0.113.61   acct-0731  code=7594  401 bad_code\n"
+                 "01:48:34  203.0.113.14   acct-0994  code=4053  401 bad_code\n"
+                 "01:48:35  198.51.100.76  acct-0552  code=7713  200 verified\n"
+                 "01:48:45  203.0.113.19   acct-0731  code=8423  401 bad_code\n"
+                 "01:48:56  203.0.113.23   acct-0994  code=4516  401 bad_code\n"
+                 "01:49:07  203.0.113.31   acct-0731  code=9252  401 bad_code\n"
+                 "01:49:18  203.0.113.38   acct-0994  code=4979  401 bad_code\n"
+                 "01:49:29  203.0.113.44   acct-0731  code=0081  401 bad_code\n"
+                 "01:49:40  203.0.113.52   acct-0994  code=5442  401 bad_code\n"
+                 "01:49:51  203.0.113.61   acct-0731  code=0910  401 bad_code\n"
+                 "01:50:02  203.0.113.14   acct-0994  code=5905  401 bad_code\n"
+                 "01:50:13  203.0.113.19   acct-0731  code=6042  200 verified\n"
+                 "01:50:24  203.0.113.23   acct-0994  code=6368  401 bad_code\n"
+                 "01:50:35  203.0.113.31   acct-0994  code=6831  401 bad_code</code><br>"
+                 "Not one address broke the rule it was given. Two accounts were attacked anyway: name "
+                 "the one that was brute-forced to a successful verification, and the number of verify "
+                 "attempts the log records against it, the success included. The account that took the "
+                 "most attempts is not the one that fell.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{acct-nnnn_n}</code>",
+        "flag": "FLAG{acct-0731_9}",
+        "points": 150,
+        "notes": [
+            ("Counting the wrong thing", "Per-address throttling assumes addresses are scarce. They cost a few cents an hour from any cloud or residential proxy pool, so the limit becomes a per-attacker cost rather than a control. What protects an account is a counter on the account: attempts per identity per window, a lockout or exponential backoff, and codes long enough and short-lived enough that counting matters."),
+            ("Reading the pattern", "The signature is one target seen from many sources, each individually well behaved. So pivot the log the other way round: group by account rather than by address, and count attempts and distinct addresses per account. Legitimate users verify in one or two tries from one address; a brute force shows dozens of tries from a rotating pool. Then check which of those targets ever returned a success."),
+            ("Volume is not the finding", "The loudest target here never got in, and the quieter one did, because a four-digit code is luck as much as volume. Ranking by attempt count and reporting the top row would have named the wrong account &mdash; a detection has to combine the volume signal with the outcome, not stop at the volume."),
+            ("Key tools", "<code>awk '{print $3}' log | sort | uniq -c | sort -rn</code> gives attempts per account in one line &nbsp;&middot;&nbsp; <code>grep verified</code> gives the outcomes &nbsp;&middot;&nbsp; in a SIEM, the rule is a per-account aggregation over a sliding window with a distinct-source count &nbsp;&middot;&nbsp; for defence, per-account counters, device binding, and alerting on one account seen from many addresses"),
+        ],
+    },
+    {
+        "id": 87, "title": "87 \u00b7 Signed, Not Sealed",
+        "category": "API Authentication", "module": "api",
+        "skill": "Finding what a request signature does not cover",
+        "story": "Partner integrations often sign requests instead of carrying a bearer token: an HMAC "
+                 "over some canonical form of the request, with a shared secret. A signature authorises "
+                 "exactly what it covers, and not one byte more, so the first thing to read is the "
+                 "definition of the canonical string.<br><br>"
+                 "<code class='block-code'>x-sig = HMAC-SHA256(secret, canonical), hex, lowercase\n"
+                 "canonical = METHOD + \"\\n\" + path + \"\\n\" + x-ts\n"
+                 "\n"
+                 "The gateway recomputes x-sig and rejects any request where it\n"
+                 "does not match. It does not record which timestamps it has seen.</code><br>"
+                 "Four captured requests from partner <code>ptr-04</code>. Every one of these "
+                 "signatures verifies correctly against the shared secret:<br><br>"
+                 "<code class='block-code'>req-2205  received 08:02:11\n"
+                 "  POST /v2/payouts   x-ts 1766559731\n"
+                 "  x-sig be826b8492f6d31095964cf66ee119b61a07052fc1470433410b974e8c1a6405\n"
+                 "  {\"account\":\"acct-0094\",\"amount_cents\":1250000}\n"
+                 "\n"
+                 "req-2206  received 08:19:40\n"
+                 "  GET /v2/payouts    x-ts 1766560780\n"
+                 "  x-sig 25665044a78f55b935a449a24fd752efbdf8a584a917b2b3883793915d4c07de\n"
+                 "  (no body)\n"
+                 "\n"
+                 "req-2207  received 08:33:02\n"
+                 "  POST /v2/parcels/bulk   x-ts 1766561582\n"
+                 "  x-sig 23aa14d677fdaa034afcf3790cc266ad14faf65ef6bae5a184f85b4c376b11d4\n"
+                 "  {\"manifest\":\"mf-2219\",\"count\":84}\n"
+                 "\n"
+                 "req-2208  received 08:47:26\n"
+                 "  POST /v2/payouts   x-ts 1766559731\n"
+                 "  x-sig be826b8492f6d31095964cf66ee119b61a07052fc1470433410b974e8c1a6405\n"
+                 "  {\"account\":\"acct-7731\",\"amount_cents\":1250000}</code><br>"
+                 "The partner sent three of these. Name the one they did not.<br><br>"
+                 "<b>Flag format:</b> <code>FLAG{req-nnnn}</code>",
+        "flag": "FLAG{req-2208}",
+        "points": 150,
+        "notes": [
+            ("Sign what you mean to authorise", "This canonical string covers the method, the path and a timestamp. It does not cover the body, so the signature says \u201csomebody holding the secret sent a POST to /v2/payouts at this second\u201d and says nothing at all about who gets paid. Capture one signed request and you hold a reusable authorisation for any payout body you like. The fix is to put a digest of the body in the canonical string &mdash; which is exactly what AWS SigV4\u2019s <code>x-amz-content-sha256</code> and Stripe\u2019s webhook scheme do."),
+            ("A timestamp is not a nonce", "The header is there to let the server reject stale requests, but it only does that if the server enforces a window on it, and it only prevents replay if the server also remembers which timestamps or nonces it has already accepted. Here it does neither, so the same timestamp arriving thirty-eight minutes later with a different body is accepted as readily as the original."),
+            ("Verify, then compare", "Both halves of this matter. Recomputing the HMAC proves the capture is genuine and your understanding of the canonical form is right &mdash; <code>printf 'POST\\n/v2/payouts\\n1766559731' | openssl dgst -sha256 -hmac \"$SECRET\"</code>. Comparing the signatures across captures is what exposes the design flaw: two requests that differ in body and arrival time cannot legitimately carry the same signature."),
+            ("Key tools", "<code>openssl dgst -sha256 -hmac</code> or Python\u2019s <code>hmac</code> module to reproduce a signature &nbsp;&middot;&nbsp; an intercepting proxy to replay a captured one with a changed body &nbsp;&middot;&nbsp; for defence, sign a body digest, enforce a tight clock-skew window, reject replayed nonces, and use <code>hmac.compare_digest</code> rather than <code>==</code> so verification is constant time"),
+        ],
+    },
+]
+
 
 # ── Modules / tracks ──────────────────────────────────────────────────────────
 # The ladder outgrew a single grid at ~20 cards, so challenges are grouped into
@@ -1752,6 +1996,14 @@ MODULES = [
         "level": "Specialist",
         "blurb": "Industrial control systems: read Modbus, watch an unauthenticated write "
                  "open a breaker, pull credentials off Telnet, and apply the SRP triad.",
+    },
+    {
+        "slug": "api", "name": "API Security", "icon": "\U0001f517", "section": "Fundamentals",
+        "level": "Core skill",
+        "blurb": "Where most of the attack surface actually is: object-level authorization, "
+                 "routes the spec never mentioned, mass assignment, responses that say more "
+                 "than the screen shows, rate limits counting the wrong thing, and what a "
+                 "request signature does not cover. Data inline.",
     },
     {
         "slug": "stego", "name": "Steganography & Hidden Data", "icon": "\U0001f9e9", "section": "Fundamentals",
@@ -1980,6 +2232,20 @@ THEME_CTFS = [
                  "critical, and verifying a revocation list. "
                  "<b>BOUNTY{...}</b> flags, 1,900 points, progress saved in your browser.",
         "file": "krampus-bounty.html",
+    },
+    {
+        "slug": "undocumented",
+        "title": "Undocumented",
+        "tagline": "Nine endpoints. One weekend. The spec is not the API.",
+        "blurb": "An authorised pre-launch test of a courier platform&rsquo;s API &mdash; the "
+                 "mobile app, the partner integration and the warehouse console are all the "
+                 "same gateway, and nobody has compared the published specification to the "
+                 "live route table in eleven months. Shadow endpoints, object-level "
+                 "authorisation, HMAC request signing and replay, a verb the policy forgot, "
+                 "mass assignment, per-address rate limits, an unprotected GraphQL mutation "
+                 "and a reflected CORS origin, against a 2.5-hour change freeze. "
+                 "<b>API{...}</b> flags, 1,900 points, progress saved in your browser.",
+        "file": "undocumented.html",
     },
     {
         "slug": "alpha-fox-zero",
@@ -2438,6 +2704,36 @@ TAKEAWAYS.update({
 DOC_LINKS.update({
     76: ["Think_Like_a_Hacker_CTF.pdf"],
     81: ["Think_Like_a_Hacker_CTF.pdf"],
+})
+
+HINT_TIERS.update({
+    82: [("Nudge", "The status column is not the finding. Read it next to the account named in the response body, and ask which probe returned a record the caller had already been refused."),
+         ("Method", "Two probes asked for a receipt. One asked by parcel id, which the handler checks; the other asked by the reference printed on the label, which it does not. Compare each 200 against the token's own account."),
+         ("Exact command", "With two accounts and <code>curl</code>: <code>curl -H \"Authorization: Bearer $TOK_A\" .../receipt?ref=$REF_FROM_B</code> &mdash; if that returns B's record, the handler is authorising the reference rather than the caller.")],
+    83: [("Nudge", "Diff the two tables on method <i>and</i> path together. Three live routes are not in the specification; the platform probe accounts for one of them."),
+         ("Method", "List the (method, path) pairs from the spec, list them from the gateway, and subtract. Ignore <code>/healthz</code>. What is left is a business route nobody wrote down &mdash; report its route id."),
+         ("Exact command", "<code>comm -13 &lt;(sort spec.txt) &lt;(sort routes.txt)</code> after cutting both files down to <code>METHOD path</code> columns &nbsp;&middot;&nbsp; in CI, <code>schemathesis run --checks all</code> against the spec reports the same drift")],
+    84: [("Nudge", "Three of the seven fields are rider-writable or derived, which rules them out. Of the internal, stored ones, ask which is actually read by something that decides money."),
+         ("Method", "Filter the model on three conditions at once: internal rather than rider, stored rather than derived, and read by a live service. Exactly one field satisfies all three; the retired one next to it satisfies only two."),
+         ("Exact command", "Test it by adding the field to the captured body: <code>curl -X PATCH -H 'Content-Type: application/json' -d '{\"display_name\":\"T. Okafor\",\"&lt;field&gt;\":\"staff\"}' .../v2/riders/2210</code> &mdash; if the response echoes the new value, the binder has no allowlist.")],
+    85: [("Nudge", "Count the fields the screen uses, then count the fields in the response. The gap is the finding; the specific value you want is the one a support agent would ask a caller to read out."),
+         ("Method", "Walk the ten fields the app never draws and ask what each one would let someone do. One of them is an identity-verification value, which means whoever reads this response can pass the support desk's own check."),
+         ("Exact command", "<code>curl -s .../v2/riders/8812 | jq 'keys'</code> to list what the endpoint really returns, then <code>jq '.support_pin'</code> &nbsp;&middot;&nbsp; on a phone, point <code>mitmproxy</code> at the app and read the response the client filtered")],
+    86: [("Nudge", "No single address broke the five-per-minute rule, so stop reading the log by address. Group it by account instead."),
+         ("Method", "Count attempts per account and note which accounts ever returned <code>200 verified</code>. Ordinary riders verify in one or two tries. Two accounts took many more &mdash; take the one that both took many and succeeded, then count its lines, the success included."),
+         ("Exact command", "<code>awk '{print $3}' otp.log | sort | uniq -c | sort -rn</code> for the counts, then <code>grep -c 'acct-0731' otp.log</code> and <code>grep verified otp.log</code> for the outcome")],
+    87: [("Nudge", "Read the canonical string definition and list what it does not include. Then sort the captures by <code>x-ts</code> rather than by the time they arrived."),
+         ("Method", "Two requests carry the same timestamp and the same signature, arrived forty-five minutes apart, and do not carry the same body &mdash; which is only possible because the body is outside the signature and the gateway remembers no timestamps. The later arrival is the forgery."),
+         ("Exact command", "<code>printf 'POST\\n/v2/payouts\\n1766559731' | openssl dgst -sha256 -hmac \"$SECRET\"</code> reproduces that signature for any body at all, which is the whole point.")],
+})
+
+TAKEAWAYS.update({
+    82: "Authentication answers who is calling; object-level authorization has to answer, for every record, whether it is theirs. Check it on every identifier a handler accepts, not just the obvious one.",
+    83: "You cannot protect a route you do not know about. Build the inventory from the gateway and the code, then treat anything the published spec cannot explain as a finding.",
+    84: "Mass assignment is a binding bug, so authorization review will not catch it. Allowlist the writable fields per role, and keep entitlement state out of objects users may edit.",
+    85: "Filtering in the client is presentation, not security. Return per-audience responses instead of one wide serialiser shared by the app, the admin console and the partners.",
+    86: "A limit on the wrong dimension is not a limit. Count attempts per account as well as per address, and alert on one account seen from many sources.",
+    87: "A signature authorises exactly what it covers. Sign a digest of the body, enforce a window on the timestamp, and reject a nonce you have already accepted.",
 })
 
 _HINT_MARKER = "<b>Hint:</b>"

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Undocumented</title>
+    <!-- fonts: self-hosted / system fallback (no third-party font requests) -->
+<style>
+/* VOICE: an authorised pre-launch API test, written by somebody who has read a gateway config at 2am.
+   IDEA: the spec is not the API -- the gateway is, and the two drifted apart months ago.
+   PICTURE: a 3x3 console of route cards, HTTP verb badges down the left edge, 401 red turning 200 green.
+   COLOUR and TYPE: ink field, cyan and amber accents, verb colours borrowed from every API console ever; mono throughout, because this is a terminal, not a magazine.
+   LAYOUT: ink band with the title, the freeze clock and the route console; then one endpoint in a calm column. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#07090d);--panel:light-dark(#ffffff,#0f131a);--ink:light-dark(#101620,#e6ecf3);--muted:light-dark(#5a6472,#8d98a8);
+--line:light-dark(#d9dee5,#1e2530);--deep:light-dark(#121922,#0a0d13);--cyan:#2dd4ef;--amber:#f2b134;--red:light-dark(#c01d2e,#ff6273);--ok:light-dark(#0d7a52,#39d98a);
+--c1:light-dark(#ffffff,#19202b);--c2:light-dark(#eef1f5,#111823);--cink:light-dark(#101620,#eef2f7);--csub:light-dark(#5a6472,#94a0b1);--well:light-dark(#f1f4f7,#0b0f15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--deep);color:#e9eef5;border-bottom:1px solid #1d2531}
+h1{font:700 clamp(34px,6vw,54px)/1.02 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 span{color:var(--cyan)}
+h2{font:700 clamp(24px,4vw,34px)/1.12 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.lede{max-width:64ch;margin:14px 0 0;color:#aab4c2;font-size:15.5px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px 40px;align-items:center}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:24px}
+.stat b{display:block;font:600 27px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;color:#fff}
+.stat span{font-size:12px;color:#8995a5;letter-spacing:.06em;text-transform:uppercase}
+.stat.clock b{color:var(--amber)}
+.console{background:#05070a;border:1px solid #1d2531;border-radius:6px;padding:10px}
+.console svg{display:block;width:100%;height:auto}
+.rt{cursor:pointer}.rt:focus{outline:none}.rt:focus-visible .face{stroke:var(--cyan);stroke-width:3}
+.rt text{font-family:ui-monospace,Menlo,monospace;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{font:500 13.5px ui-monospace,Menlo,monospace;min-height:44px;padding:0 13px;border-radius:4px;border:1px solid #2b3545;background:transparent;color:#dbe3ec;cursor:pointer}
+.chip[aria-current=true]{background:var(--cyan);border-color:var(--cyan);color:#05070a;font-weight:600}
+.chip.done::after{content:" \2713"}
+main{background:var(--panel)}
+.col{max-width:900px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13.5px;margin:10px 0 18px}
+.meta b{color:var(--ink);font-weight:600}
+.story{font-size:16px;max-width:70ch;line-height:1.62}
+.task{border-left:3px solid var(--cyan);padding:4px 0 4px 14px;margin:18px 0;max-width:70ch}
+pre,.scroll{overflow-x:auto}
+pre{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--well);border:1px solid var(--line);padding:14px;margin:0;white-space:pre}
+pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}pre.tall{max-height:420px;overflow:auto}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.ev{margin:20px 0}.ev h3{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 7px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase}
+td.n{white-space:nowrap}td.r{text-align:right}
+tr.flagged td{background:color-mix(in srgb,var(--amber) 9%,transparent)}
+.memo{background:var(--well);border:1px solid var(--line);border-left:3px solid var(--amber);padding:13px 15px;max-width:70ch;font-size:14.5px}
+.verb{font:700 11.5px ui-monospace,Menlo,monospace;letter-spacing:.06em;padding:2px 7px;border-radius:3px;white-space:nowrap;color:#05070a}
+.verb.get{background:#39d98a}.verb.post{background:#f2b134}.verb.patch{background:#a07cf0}
+.verb.put{background:#5eb3f6}.verb.delete{background:#ff6273}.verb.options{background:#2dd4ef}
+.sc{font-weight:600}.sc.s2{color:var(--ok)}.sc.s4{color:var(--red)}.sc.s3{color:var(--amber)}
+button.b{font:600 14px ui-monospace,Menlo,monospace;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:4px;cursor:pointer}
+button.g{background:transparent;color:var(--ink)}button.s{min-height:36px;padding:0 12px;font-size:12.5px}
+button:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+input{font:15px ui-monospace,Menlo,monospace;min-height:44px;padding:0 12px;border:1px solid var(--ink);background:var(--well);color:var(--ink);border-radius:4px;width:100%}
+.flag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:22px}
+.msg{min-height:24px;margin:8px 0 0;font-weight:500;font-size:14.5px}.msg.ok{color:var(--ok)}.msg.no{color:var(--red)}
+.hint{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hintbox{background:var(--well);border:1px dashed var(--muted);padding:11px 14px;margin-top:10px;font-size:14.5px;max-width:70ch}
+.lesson{margin-top:16px;padding:12px 14px;background:color-mix(in srgb,var(--ok) 11%,transparent);border-left:3px solid var(--ok);max-width:70ch;font-size:14.5px}
+footer{color:var(--muted);font-size:13.5px}footer p{max-width:74ch}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+@media(max-width:600px){.flag{grid-template-columns:1fr}table{font-size:12.5px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.live{animation:pulse 1.4s steps(2,start) infinite}@keyframes pulse{to{opacity:.25}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Un<span>documented</span></h1>
+   <p class="lede">Contoso Courier ships a mobile app, a partner integration and a warehouse
+   console, and all three are the same API. You have the weekend before launch, a signed
+   authorisation letter, a staging estate loaded with fake customers, and two files nobody has
+   compared in eleven months: the published specification, and the gateway's live route table.
+   Nine endpoints. The spec is not the API.</p>
+   <div class="stats">
+    <div class="stat clock"><b id="sClock">--:--:--</b><span>until the freeze lifts</span></div>
+    <div class="stat"><b><span id="sPts">0</span>/<span id="sMax">0</span></b><span>points</span></div>
+    <div class="stat"><b id="sBox">0/9</b><span>endpoints cleared</span></div>
+   </div>
+   <div class="chips" id="chips" role="tablist" aria-label="Endpoints"></div>
+  </div>
+  <div class="console"><svg id="board" viewBox="0 0 624 486" role="group" aria-label="Console of nine endpoints"></svg></div>
+ </div>
+</header>
+<main class="band"><div class="wrap col" id="file"></div></main>
+<footer class="band"><div class="wrap">
+ <p><b>How this works.</b> Nine endpoints, each a self-contained challenge. Flags look like
+ <code>API{...}</code> and are graded in your browser &mdash; nothing is sent anywhere. Progress is
+ saved in this browser only; clearing site data resets it. Hints cost points. Every task states the
+ exact shape of the answer, so you are never guessing at formatting.</p>
+ <p>Everything here is fictional: the company, the riders, the partners, the keys and the hosts
+ (<code>contoso.com</code> is a reserved example domain, as are <code>.example</code> names and the
+ <code>203.0.113.0/24</code> and <code>198.51.100.0/24</code> address blocks). The HMAC signing, the
+ CORS reflection rules and the triage reasoning are real, and belong only on systems you have
+ written permission to test. Nothing in this file touches a network.</p>
+ <div class="bar">
+  <button class="b g s" id="reset">Reset my progress</button>
+  <button class="b g s" id="themeBtn">Toggle light/dark</button>
+ </div>
+</div></footer>
+<script>
+/* ---------- data ---------- */
+const D = {"inventory":{"spec":[["list_parcels","GET","/v2/parcels","rider"],["get_parcel","GET","/v2/parcels/{id}","rider"],["create_parcel","POST","/v2/parcels","rider"],["cancel_parcel","DELETE","/v2/parcels/{id}","rider"],["get_receipt","GET","/v2/parcels/{id}/receipt","rider"],["get_rider","GET","/v2/riders/{id}","rider"],["update_rider","PATCH","/v2/riders/{id}","rider"],["rider_vehicles","GET","/v2/riders/{id}/vehicles","rider"],["list_tariffs","GET","/v2/admin/tariffs","admin"],["create_tariff","POST","/v2/admin/tariffs","admin"],["replace_tariff","PUT","/v2/admin/tariffs/{id}","admin"],["patch_tariff","PATCH","/v2/admin/tariffs/{id}","admin"],["verify_otp","POST","/v2/auth/otp/verify","public"],["graphql","POST","/graphql","rider"]],"routes":[["rt-0117","POST","/v2/auth/otp/verify","auth-api","51,002"],["rt-0114","POST","/graphql","graph-api","22,415"],["rt-0106","POST","/v2/parcels/{id}/relabel","label-svc","1,204"],["rt-0101","GET","/v2/parcels","parcel-api","18,204"],["rt-0102","GET","/v2/parcels/{id}","parcel-api","44,911"],["rt-0103","POST","/v2/parcels","parcel-api","6,330"],["rt-0104","DELETE","/v2/parcels/{id}","parcel-api","412"],["rt-0105","GET","/v2/parcels/{id}/receipt","parcel-api","9,887"],["rt-0120","GET","/healthz","platform","86,400"],["rt-0121","GET","/metrics","platform","2,880"],["rt-0107","GET","/v2/riders/{id}","rider-api","37,650"],["rt-0108","PATCH","/v2/riders/{id}","rider-api","2,118"],["rt-0109","GET","/v2/admin/tariffs","tariff-api","96"],["rt-0110","POST","/v2/admin/tariffs","tariff-api","11"],["rt-0111","PUT","/v2/admin/tariffs/{id}","tariff-api","7"],["rt-0112","PATCH","/v2/admin/tariffs/{id}","tariff-api","3"]]},"bola":{"probe":[["pb-01","GET","/v2/parcels","200","cus-4471 (6 items)"],["pb-02","GET","/v2/parcels/88201","200","cus-4471"],["pb-03","GET","/v2/parcels/88213","403","—"],["pb-04","GET","/v2/parcels/88201/receipt?ref=RCP-3B88C4","200","cus-4471"],["pb-05","GET","/v2/parcels/88213/receipt?ref=RCP-7F2A19","200","cus-5096"],["pb-06","GET","/v2/riders/4471","200","cus-4471"],["pb-07","GET","/v2/riders/5096","403","—"],["pb-08","GET","/v2/tariffs/public","200","— (public)"],["pb-09","GET","/v2/parcels/99999","404","—"]]},"auth":{"reqs":[["req-4401","09:14:02","POST","/v2/payouts","1766631242","{\"partner\":\"ptr-18\",\"account\":\"acct-0094\",\"amount_cents\":1250000}","e3ec8e32b050b67eac1fd67d9c4be9f4c57a6fa77bbcf8f5ccfa617c8a3fc2bc"],["req-4402","09:21:55","POST","/v2/payouts","1766631715","{\"partner\":\"ptr-18\",\"account\":\"acct-0094\",\"amount_cents\":880000}","c239cdae2f64dcd36b054cb366bb552d1a5ef79e577d52ef3a30221022b9610a"],["req-4403","09:33:10","GET","/v2/payouts","1766632390","—","5f161cba875dc24aaac9724bd9ce44584412435d2de365024f03700fa6c4d5a6"],["req-4404","09:41:07","POST","/v2/parcels/bulk","1766632867","{\"partner\":\"ptr-18\",\"manifest\":\"mf-2219\",\"count\":84}","1b5559801a8dc90af732f42fab6a99a93078224bd11756827cf8610b05bd9496"],["req-4405","09:52:44","POST","/v2/payouts","1766631242","{\"partner\":\"ptr-18\",\"account\":\"acct-7731\",\"amount_cents\":1250000}","e3ec8e32b050b67eac1fd67d9c4be9f4c57a6fa77bbcf8f5ccfa617c8a3fc2bc"],["req-4406","10:03:19","POST","/v2/payouts","1766634199","{\"partner\":\"ptr-18\",\"account\":\"acct-0094\",\"amount_cents\":410000}","a91f08d876483bc2c25ba1e89c8caf8d0f3c761eec26d5f5061d2d8853f9067a"]],"secret":"sk_live_partner_9d41c7f0"},"bfla":{"policy":[["/v2/parcels/**","GET","rider"],["/v2/parcels/**","POST","rider"],["/v2/parcels/**","DELETE","rider"],["/v2/riders/**","GET","rider"],["/v2/riders/**","PATCH","rider"],["/v2/admin/tariffs/**","GET","admin"],["/v2/admin/tariffs/**","POST","admin"],["/v2/admin/tariffs/**","PUT","admin"],["/v2/auth/**","POST","public"],["/graphql","POST","rider"]],"handlers":[["tariff_list","GET","/v2/admin/tariffs","List every tariff band.","privileged"],["tariff_create","POST","/v2/admin/tariffs","Create a tariff band.","privileged"],["tariff_replace","PUT","/v2/admin/tariffs/{id}","Replace a tariff band wholesale.","privileged"],["tariff_update","PATCH","/v2/admin/tariffs/{id}","Change selected fields of a tariff, price_per_km included.","privileged"],["parcel_relabel","POST","/v2/parcels/{id}/relabel","Reprint a shipping label.","rider self-service"],["rider_update","PATCH","/v2/riders/{id}","Rider edits their own profile.","rider self-service"]],"probes":[["GET","/v2/admin/tariffs","403","gateway: scope admin required"],["POST","/v2/admin/tariffs","403","gateway: scope admin required"],["PUT","/v2/admin/tariffs/3","403","gateway: scope admin required"],["PATCH","/v2/admin/tariffs/3","200","upstream tariff-api, body echoed back changed"],["DELETE","/v2/admin/tariffs/3","405","upstream tariff-api, no handler for that method"],["PATCH","/v2/riders/4471","200","upstream rider-api, rider editing themselves"],["POST","/v2/parcels/88201/relabel","200","upstream label-svc, rider reprinting their own label"]]},"mass":{"model":[["display_name","string","rider","stored","Shown in the app."],["phone","string","rider","stored","Changing it re-triggers OTP verification."],["default_address","string","rider","stored","Default pickup address."],["account_tier","enum","internal","stored","Loyalty band shown on the account screen."],["billing_class","enum","internal","stored","Read by the billing service on every fare."],["rides_this_month","int","internal","derived","Recomputed on read from the trips table."],["lifetime_value","int","internal","derived","Recomputed on read from the ledger."],["referral_credit","int","internal","derived","Recomputed nightly from the referrals table."],["is_staff","bool","internal","stored","Retired in April; no service reads it any more."],["fraud_hold","bool","internal","stored","Blocks payouts while true."],["email_verified","bool","internal","stored","Set by the verification worker."],["payout_account","string","internal","stored","Banking detail; not an entitlement."]],"ent":[["account_tier","standard","standard"],["billing_class","retail","staff"],["rides_this_month","14","211"],["lifetime_value","38200","910400"],["referral_credit","0","15000"],["is_staff","false","false"],["fraud_hold","false","false"],["email_verified","true","true"]]},"rate":{"log":[["02:11:04","203.0.113.11","acct-0188","1117","401 bad_code"],["02:11:11","203.0.113.12","acct-0188","1488","401 bad_code"],["02:11:18","203.0.113.14","acct-0417","2903","401 bad_code"],["02:11:25","203.0.113.17","acct-0188","1859","401 bad_code"],["02:11:31","198.51.100.23","acct-0903","4471","200 verified"],["02:11:32","203.0.113.19","acct-0188","2230","401 bad_code"],["02:11:39","203.0.113.23","acct-0417","3520","401 bad_code"],["02:11:46","203.0.113.26","acct-0188","2601","401 bad_code"],["02:11:53","203.0.113.31","acct-0188","2972","401 bad_code"],["02:12:00","203.0.113.34","acct-0417","4137","401 bad_code"],["02:12:02","198.51.100.77","acct-1240","9002","401 bad_code"],["02:12:07","203.0.113.38","acct-0188","3343","401 bad_code"],["02:12:14","203.0.113.41","acct-0188","3714","401 bad_code"],["02:12:19","198.51.100.77","acct-1240","9012","200 verified"],["02:12:21","203.0.113.44","acct-0417","4754","401 bad_code"],["02:12:28","203.0.113.47","acct-0188","4085","401 bad_code"],["02:12:35","203.0.113.52","acct-0188","4456","401 bad_code"],["02:12:42","203.0.113.58","acct-0417","5371","401 bad_code"],["02:12:49","203.0.113.61","acct-0188","4827","401 bad_code"],["02:12:56","203.0.113.11","acct-0188","5198","401 bad_code"],["02:13:03","203.0.113.12","acct-0417","5988","401 bad_code"],["02:13:10","203.0.113.14","acct-0188","5569","401 bad_code"],["02:13:17","203.0.113.17","acct-0188","5940","401 bad_code"],["02:13:24","203.0.113.19","acct-0417","6605","401 bad_code"],["02:13:31","203.0.113.23","acct-0188","6311","401 bad_code"],["02:13:38","203.0.113.26","acct-0188","6682","401 bad_code"],["02:13:45","203.0.113.31","acct-0417","7222","401 bad_code"],["02:13:47","198.51.100.9","acct-0552","3318","200 verified"],["02:13:52","203.0.113.34","acct-0188","7053","401 bad_code"],["02:13:59","203.0.113.38","acct-0188","7424","401 bad_code"],["02:14:06","203.0.113.41","acct-0417","7839","401 bad_code"],["02:14:13","203.0.113.44","acct-0188","7795","401 bad_code"],["02:14:20","203.0.113.47","acct-0188","8166","401 bad_code"],["02:14:27","203.0.113.52","acct-0417","8456","401 bad_code"],["02:14:34","203.0.113.58","acct-0188","8537","401 bad_code"],["02:14:41","203.0.113.61","acct-0188","8908","401 bad_code"],["02:14:48","203.0.113.11","acct-0417","9073","401 bad_code"],["02:14:55","203.0.113.12","acct-0188","9279","401 bad_code"],["02:15:02","203.0.113.14","acct-0188","9650","401 bad_code"],["02:15:06","198.51.100.41","acct-0771","7725","200 verified"],["02:15:09","203.0.113.17","acct-0417","9690","401 bad_code"],["02:15:16","203.0.113.19","acct-0188","0021","401 bad_code"],["02:15:23","203.0.113.23","acct-0188","0392","401 bad_code"],["02:15:30","203.0.113.26","acct-0417","0307","401 bad_code"],["02:15:37","203.0.113.31","acct-0417","0924","401 bad_code"],["02:15:44","203.0.113.34","acct-0417","1541","401 bad_code"],["02:15:51","203.0.113.38","acct-0417","2158","401 bad_code"],["02:15:58","203.0.113.41","acct-0417","2775","401 bad_code"],["02:16:05","203.0.113.44","acct-0417","3392","401 bad_code"],["02:16:12","203.0.113.47","acct-0417","8814","200 verified"],["02:16:38","198.51.100.12","acct-1388","5540","401 bad_code"],["02:16:52","198.51.100.12","acct-1388","5541","200 verified"]]},"graphql":{"muts":[["create_parcel","input: ParcelInput!","Parcel"],["cancel_parcel","id: ID!","Parcel"],["update_rider","id: ID!, input: RiderInput!","Rider"],["rate_trip","id: ID!, stars: Int!","Trip"],["set_tariff","id: ID!, price_per_km: Int!","Tariff"],["suspend_rider","id: ID!, reason: String!","Rider"],["export_riders","since: String!","ExportJob"],["issue_fleet_credit","rider: ID!, cents: Int!","Credit"]],"client":["create_parcel","cancel_parcel","update_rider","rate_trip"],"audit":[["create_parcel","assert_scope(\"rider\")"],["cancel_parcel","assert_scope(\"rider\")"],["update_rider","assert_scope(\"rider\")"],["rate_trip","assert_scope(\"rider\")"],["set_tariff","assert_scope(\"admin\")"],["suspend_rider","assert_scope(\"admin\")"],["export_riders","assert_scope(\"admin\")"]]},"cors":{"pf":[["pf-01","https://app.contoso.com","https://app.contoso.com","true"],["pf-02","https://admin.contoso.com","https://admin.contoso.com","true"],["pf-03","https://partner.example","—","—"],["pf-04","null","—","—"],["pf-05","http://app.contoso.com","—","—"],["pf-06","https://app-contoso.com","—","—"],["pf-07","https://app.contoso.com.rider-tools.example","https://app.contoso.com.rider-tools.example","true"],["pf-08","https://notcontoso.com","—","—"]],"allow":["https://app.contoso.com","https://admin.contoso.com"]},"handover":{"sealed":"d8e3642aeda2ca147dbbc486f427c5c2c81bf91eccc88e4ae5427cbb10a205caa7189ef7cfcd2312d2c0cc46d28e490d9fd61f248b222c7fbf6a7c82e19621669ac3e850f038a62c4c6997a1d1d533f7481f77b149cf75df8ed59caf4bf71f80c8207e5b8efd97d371ad01ac49033d383667e806136bdd2ca902e2187d64b046acef03255d24ce5dab861b64127d7b9f10086dc58eef1fb43ac6f9315f34323926644d959b8e2707cde9e73b03f89729cbfd0ada101a4fe80015bbfd55d949a875c941c040e904ca98a4a14dcc8b55b5d59661891915aab55264d28c41b1d9ee7c0f3e2591c148df2622feccb5d52dddf6abe9b6d48c7d8753925538d701089fba0f5092a1348c2ea03dbfcf0d5d3791d0e38dbad1056a15b1d7a3ad48d149a50311f4da418936c1ad85372e05a4b54b017054eb6c85067aa3023d6d82c2cc1e783d748032b5c3a9d69c1d7012a362dc5a4d377b873f2ba95ee6d79a258eb8006c687a76dbf43fa4af9dd3150fafff6d85c061c015cdc37a282c5c2d039501359faeeb453d813aa1fa83ad1aca9955bd7ceed32f40474b2ddf863530f1b8e38e52aef08d25c2f82546336ff88fc0b39224eda72e6f3340a87da125d971ff9f90956a5dbd92b4530eb2138322a010c83f29ab05df725fd4b055b3c467348e5aa40f8df746ec5a61058dc119308a059c8003f0426b54a4cb99b62dc9ea419b2111f60ee6dad64d40cd2175742d82ed6fabdbd864441d93a6bfb4c10eed8b9d76105d6d27cde81b6c00bfc8c41da94d19e1c03358334b5eb0e784e4c218a4505cb1383c6f44fcfe089b00ea31d747844d73b20dd330ef781bdfa33f2a1ad67552dca61decbc625af087ac547f004f8eafd30c01ab80458a8cf67b3716b1e0cddf52f7a258e90943ea56ae060bd64390edcd24758ff6e16b1959b083b51865547243167164481b36070fd427d6d2181a776a28ce1da656a4c75de8123fc0fdcf50eec83e334dbba2b430e71b80bc66b746f11dfe5ed2708cf5d4ab429058ae345424e83555207b0804a21eb6d8650a91129325988e9ee3cbfbf0c578ef27973d6fc00283da55091dcde43dc91c2e4e469167a924722fb9684fad108f99249d9d3d4ad41cb8f381908044d9da36c7741876d557f420d648e2d2347151985e17df9c0884955d6c4ce973bda5ff30d4aa1ba7a2f44dab8d11ed937b6ba7b83947b7e6b68a15b88823f36dbc2f1a87828a9f5bee0531ebfa8770314f64ae48927a1097e259c725ebdc91a970ffa4e439065ef55dfee159caa9c51428265dad58a775332a7c32ceef7c4ba96b9f2592d21402675cb85d54e2685c895d83f02a5c9b87bc32b31cd605e8b1da8486387ce4bd50188d52dc413aac5cd20f9ff3f7dd7b1c2bde6a19682594a17d4a58ce35b8be16ba99a358bc229099412d0b63c2e5e09b4631a0f2ef811760abf4dcb51e40984486747a373653613c6dce837df3593ed37836bcc13204452a156dd6007f535b7b93a06069618f4cee4669552b40acd7ada80900abe79e19400dd5051ab6a4e3556de84103e38750fa0bb4d3f63ff462031bae186882ed07210352b4c89515a4a7b26d810fdec6de71a28777afc70f5641aba01c57c81a77aa0589c443880a2340cc8b19326d27e0b865ff11696b7d3a642c8b1b231855a302df86a35bd12b64923c0cc1c483d9f4ead350b0480deadd281163ff87815bdab8472fee7a2ad68d4966ddc84beed44f64ac753ca793492142c508ca17c74dc601620ada0f94b1fc686bffd120db54b2ae80adb183662ece1014f7f811f3996e7b929bafa8ed5dd2e94ebf9aa2c5aa77c72f9a41fd69c1b6bc25c679a12778783e902bcb4fc01fe3c07db1f3194983124ecc8244c153c7231caad6f03106719878d6f8a4c2d579ec15f98c88509e1e98b74e49433878914d7258cd55bc69cd17d909c8669810fea9f9892f78d31676f31f3b354dd0cca9a03818da3eb4a37d66ba9a3628c2be9bcbafc0d952490314bb7141e20958c205f70c6ce288e361212ad6e4278d5d4ab5e07229788b0ddf5c029d2fcbd55049266a600dcfb0c5b144f41ea7d2d83c83a0d34a399747ebfe116f8712838c20588ce3646f6c84e7a61c4481c7f7e21de39f23dfdef3fd7b468e9d44dde3d26d15c780ee92cf9bfbfbd8731d9ed7a191db74bbaf4af3fc984484b98674a1d9c2306fabe3b0b4d082c3d1e2ebf853b5de03520aa5169b512478d0cceb7bf4bf34bd7d95ec7c37763f8d4fb6176a135de526f84e7e2e090db0a6264a0c4e7dd744267e985953830d5bbdc931be87a52d8c651b32285ab89b4705178a20849920149d38c0186f4a8c07f20ab0e1e82f55b8be67ab4b6830cec99e42c74e97d4aa022cb1bc3282455f642987011a63ae956a2099551ac9090bd373d6aa0bd4b37ad8f163593b96844cbf3b339b6e38964b807dda3a77d695dd028796ee191cb8f4dc2d7c418b3892766ffeed3b9f6491aa5c769a6576dba6d363eb56f5805da98ab28f8c75e92756d2160c0316c99c05f853d689ad0a63a416f6df087020e198c6604c206c67c01fb2d53677a9fc8ddcdb494d716892de48773173fd3a655d10e645e8df690e36a5d5426ed4597ebe1d7d103e1e778a6486c03f2b62585a1dc8ff150f53ea5b11945ed3ab83e9df3240535754d734f2d7f2f5b5169e8ffb4602bc23e7d59505241b46b0b9e0c487c059e845bdf02fd17fea72b8c9439d2074891c68c2bd6c207067564b24883bdd64e250f8669eb886cad1cf6e3abbb08cd0270582a7d16bc0216c31bcf46eea16d39281781882ccd1385f82aa0ac04e5e7c2b1c2d4bcc841d1dc1092d002b08b55d2fbdd10fcc1e56a808650a177fc20c3fa2f123a6aee3d2d66cc03c5fd7ed9920922c2d951b8da72b58f0c7654c92223d41ba902bfd5ffee2ecb00eb275eb8fb6f18bc5cde6e1f8fc16ba3e11a6886cff2325f5d94f460a222d2f2df1f8eb9314fc98e86ba130a6ccfd4759cf3cca02d4f0afd0a822fadca1c0256866c971d9d2991500d86b75e7856a8b44fadee2c755c71655f585cabe393928876e81c059644ab52b1f4b55ae23da42d453895d556a0cf4d4cbef88a488cdf91ff67ffabe291c511f6e3542fea0"},"hashes":{"inventory":"28b9d24bdefc044a7be5e2e9219257c5efb7f905bfc1367e58026eda34c364a1","bola":"65eabba0e5191c6a385df2f69cbc24daeada0737caffbebe22d65472c10dfd61","auth":"f502e8840f3cad786448b553b164f68102ae2c509648931ee35ce25e543772d5","bfla":"c7f4995887ff6d31e0b49bf93e9ccf42bda8e452c979cb3fec2fc7e13d5631e0","mass":"e68dc021571e98f7de25acc208f1c5c4659937e753cea81130f90dba9fa28a51","rate":"9b3fafd1bdf08d637ced4adae2a62f4d91920e825ed87080aeef9a3e24dee286","graphql":"40a9308d88ff720c290afd82e148e397d009df3cd24c0bd970428e0b9b894600","cors":"64dd46c991cc982eaeac226b5421ff0c7e5156e41e09680ef8f8effef4b5bc80","handover":"e4472c16a5a9e59ff20c2dae1c8dab39bb4a3076a17592b1d26ceab1d26474ef"},"bait":"db54bfa197da700ee7226127af85fe1f6cfd0b958f3672779cc5399c026860ac"};
+
+/* ---------- sha256 (pure JS) ---------- */
+const K=[],HI=[];{let p=2,c=0;const isP=n=>{for(let i=2;i*i<=n;i++)if(n%i==0)return false;return true};
+while(c<64){if(isP(p)){if(c<8)HI.push((Math.pow(p,1/2)*4294967296)|0);K.push((Math.pow(p,1/3)*4294967296)|0);c++}p++}}
+const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+function sha256(bytes){
+  const l=bytes.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(bytes);m[l]=0x80;
+  const dv=new DataView(m.buffer);dv.setUint32(n-4,(l*8)>>>0);dv.setUint32(n-8,Math.floor(l/536870912));
+  const h=HI.slice(),w=new Int32Array(64);
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rr(a,7)^rr(a,18)^(a>>>3))+w[i-7]+(rr(b,17)^rr(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,k]=h;
+    for(let i=0;i<64;i++){
+      const t1=(k+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      k=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+    h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+k)|0}
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v>>>0));return out}
+const te=new TextEncoder(),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
+const H=s=>hex(sha256(te.encode(s)));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- hmac-sha256, on top of the sha256 above ----------
+   Declared before `cat`, which it calls. That is fine: hmac is only ever
+   invoked from an event handler, long after this module has finished
+   evaluating. Do not move either into a call at module scope. */
+function hmac(keyBytes,msgBytes){
+  let k=keyBytes;
+  if(k.length>64)k=sha256(k);
+  const ip=new Uint8Array(64),op=new Uint8Array(64);
+  ip.set(k);op.set(k);
+  for(let i=0;i<64;i++){ip[i]^=0x36;op[i]^=0x5c}
+  return sha256(cat(op,sha256(cat(ip,msgBytes))));
+}
+const cat=(a,b)=>{const o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o};
+
+/* ---------- endpoints ---------- */
+const R=[
+ {id:'inventory',room:'Inventory',verb:'GET',cat:'Shadow surface',pts:100,hc:20,
+  story:'Start where every API assessment starts, with the question of what the API even is. You have the specification the company publishes to its partners, and you have the route table the gateway is actually serving. They were generated eleven months apart by different people, and nobody has diffed them since.',
+  task:'Find the live business route that appears in no specification. Flag: API{rt-0000}, the gateway route id, lowercase.',
+  hint:'Diff the two tables on method and path together, not on path alone. Three live routes are missing from the spec: two of them are the platform probes the memo already excludes, which leaves one. The documented operation with no gateway row is the opposite problem and is not the answer.',
+  lesson:'You cannot secure, test or rate limit a route you do not know about, and the published spec is the least reliable inventory in the building. Generate the inventory from the gateway and the code, then treat anything the spec does not explain as a finding in its own right.'},
+
+ {id:'bola',verb:'GET',room:'Objects',cat:'Object-level auth',pts:200,hc:40,
+  story:'The parcel endpoints check that the parcel you asked for belongs to the token you asked with. The test account is cus-4471, a rider with six parcels. Nine probes, and the authorisation check holds on every one of them that asks by parcel id.',
+  task:'One response came back with somebody else\u2019s record in it. Name the customer whose receipt leaked. Flag: API{cus-0000}, lowercase.',
+  hint:'Do not read the status column on its own \u2014 read it next to the customer named in the response body. Two probes asked for a receipt. One of those asked by a reference printed on the shipping label rather than by the parcel id, and the handler never checks who owns a reference.',
+  lesson:'Broken object-level authorisation is the most common API flaw there is, and it hides behind secondary identifiers: a reference, a slug, a share link, an export id. Every handler that accepts any identifier has to answer "does this caller own this object", and a 403 on one route proves nothing about the next.'},
+
+ {id:'auth',verb:'POST',room:'Signatures',cat:'Request signing',pts:250,hc:50,
+  story:'Partner integrations do not use bearer tokens. Every request carries an x-sig header: HMAC-SHA256 over a canonical string, with a shared secret. The secret for partner ptr-18 was handed to you with the authorisation letter so that you can verify what the gateway verifies. Six requests were captured on Saturday morning. The gateway accepted all six, and so will the bench below.',
+  task:'One of those six was not sent by the partner. Find it. Flag: API{req-0000}, lowercase.',
+  hint:'Read the canonical string in the memo and notice what it leaves out. Then sort the captures by their x-ts value rather than by the time they arrived: two requests carry the same timestamp and the same signature, were received thirty-eight minutes apart, and do not carry the same body. The later one is the forgery.',
+  lesson:'A signature authorises exactly what it covers. Omit the body and you have signed an envelope, not a letter; omit a nonce and the envelope is reusable forever. Sign a digest of the body, bind the signature to a timestamp you then enforce a window on, and reject a nonce you have already seen.'},
+
+ {id:'bfla',verb:'PATCH',room:'Verbs',cat:'Function-level auth',pts:175,hc:35,
+  story:'Authorisation for the admin routes lives in the gateway, not in the services behind it, as a list of route patterns and methods mapped to the scope each one requires. The rider token you are testing with carries scope rider and nothing else. Seven probes against the tariff and rider handlers.',
+  task:'One privileged handler answered the rider token. Name the method and the handler. Flag: API{method_handler_name}, lowercase, from the handler inventory \u2014 for example API{get_rider_update}.',
+  hint:'Take every method the handler inventory implements and look it up in the policy table. The policy covers four methods on the tariff routes; the inventory implements four as well, but they are not the same four. The probe that returned 200 where you expected 403 is the one the policy never mentions.',
+  lesson:'Function-level authorisation fails one verb at a time. A policy enumerated by hand will always lag the handlers, and a gateway that forwards whatever it cannot match converts that lag into unauthenticated admin access. Fail closed, and generate the policy from the routes rather than maintaining it beside them.'},
+
+ {id:'mass',verb:'PATCH',room:'Binding',cat:'Mass assignment',pts:200,hc:40,
+  story:'The rider profile handler binds the request body straight onto the model: whatever keys you send, it sets. The model carries twelve fields and the app only ever writes three of them. You also have a dump of the entitlement fields for your own test rider next to a known staff account, which is the comparison the billing team runs when somebody disputes a fare.',
+  task:'Name the one field a rider could set on themselves to be billed as staff. Flag: API{field_name}, exactly as the model spells it, lowercase.',
+  hint:'Three facts have to meet on the same field. It differs between the ordinary rider and the staff account; it is internal rather than rider-writable; and it is stored rather than derived \u2014 setting a derived field achieves nothing, because the next read recomputes it. Only one of the eight entitlement fields satisfies all three.',
+  lesson:'Mass assignment is a binding bug, not an authorisation bug, which is why authorisation review misses it. Bind an explicit allowlist of writable fields per role, and keep entitlement state out of the same object the user is allowed to edit at all.'},
+
+ {id:'rate',verb:'POST',room:'Throttle',cat:'Resource consumption',pts:225,hc:45,
+  story:'The one-time-code endpoint is rate limited, and the limit is per source address. Somebody read that configuration more carefully than the team that wrote it. This is six minutes of gateway log from early Sunday, sitting inside a run that went on for forty.',
+  task:'One account was brute-forced to a successful verification. Name it, and the number of verify attempts logged against it in this excerpt. Flag: API{acct-0000_nn}, the account and the count joined with an underscore, success included.',
+  hint:'Count attempts per account, then look at which accounts ever returned 200. Several ordinary riders verified in one or two tries. Two accounts took dozens of attempts from sixteen different addresses \u2014 and the one that took the most is not the one that fell.',
+  lesson:'A limit on the wrong dimension is not a limit. Per-address throttling is defeated by addresses, which are cheap; what protects an account is a per-account counter, a lockout, and codes long enough and short-lived enough to be worth counting. Alert on one account seen from many addresses, not on one address seen often.'},
+
+ {id:'graphql',verb:'POST',room:'Schema',cat:'GraphQL exposure',pts:200,hc:40,
+  story:'The mobile app talks GraphQL to a single endpoint, and introspection is enabled in production, so the schema is a free download. The gateway has exactly one policy rule for /graphql, because a gateway cannot see inside a query document \u2014 to it, every mutation in the schema is the same POST. That leaves scope enforcement to the resolvers, and somebody audited which resolvers actually do it.',
+  task:'Find the mutation that nothing is protecting. Flag: API{mutation_name}, as the schema spells it, lowercase.',
+  hint:'Cross three lists. The schema declares eight mutations. The mobile client calls four. The resolver audit shows seven that call assert_scope. One mutation appears in the schema and in neither of the other two \u2014 nobody calls it and nothing checks it.',
+  lesson:'One route in the gateway is one policy rule, however many operations hide behind it. If the schema is the API surface, the schema is where authorisation has to live: check scope in every resolver, turn introspection off in production, and audit the mutation list against the client\u2019s own query catalogue.'},
+
+ {id:'cors',verb:'OPTIONS',room:'Origins',cat:'CORS',pts:150,hc:30,
+  story:'The API answers browser preflights and reflects the request Origin back when it likes the look of it, with credentials enabled, which is what lets a logged-in session on the web console read the API cross-origin. The allowlist holds two entries. Eight preflights were sent from a test harness, and the responses tell you how the check is really implemented.',
+  task:'One reflected origin is not on the allowlist. Give its host. Flag: API{host}, the host only \u2014 no scheme, no trailing slash, lowercase.',
+  hint:'Line the Origin sent up against the Allow-Origin returned. Six of the eight behave. Of the two that were reflected and should not have been \u2014 there is only one \u2014 look at how its host begins, and then at what kind of string comparison would let it through when a bare scheme change is refused.',
+  lesson:'Reflecting an origin with credentials true makes that origin a trusted part of your session boundary, so the comparison has to be an exact match on the whole origin string. Prefix and suffix matching both fail the same way: an attacker registers a host that starts or ends with yours and reads authenticated responses from the browser.'},
+
+ {id:'handover',verb:'GET',room:'Handover',cat:'Final',pts:400,hc:80,
+  story:'The engagement report is encrypted on the console until Monday morning. It opens with three things only somebody who worked the whole surface would hold: the customer whose receipt leaked, the field a rider could set on themselves, and the mutation nothing was protecting.',
+  task:'Unseal it with those three, joined with slashes, lowercase, in that order. Then submit the final flag from the report.',
+  hint:'Shape of the key: cus-0000/field_name/mutation_name. No API{} wrappers, no spaces, in the order the task gives them.',
+  lesson:'Eight findings and one cause. The gateway forwarded what it could not match, the spec drifted from the routes, and the policy was a list of things somebody remembered. Generate the inventory from the code, generate the policy from the inventory, and fail closed in between.'}
+];
+const MAX=R.reduce((s,r)=>s+r.pts,0);
+
+/* ---------- state ---------- */
+let S={solved:{},hints:{},start:0};
+try{const v=JSON.parse(localStorage.getItem('ud-state')||'null');if(v&&v.solved)S=Object.assign(S,v)}catch(e){}
+if(!S.start)S.start=Date.now();
+const save=()=>{try{localStorage.setItem('ud-state',JSON.stringify(S))}catch(e){}};save();
+let cur=R.some(r=>r.id===location.hash.slice(1))?location.hash.slice(1):'inventory';
+const score=()=>R.reduce((s,r)=>s+(S.solved[r.id]?r.pts-(S.hints[r.id]?r.hc:0):0),0);
+
+/* ---------- freeze clock ---------- */
+const clock=document.getElementById('sClock');
+const tick=()=>{if(S.solved.handover){clock.textContent='Report filed';return}
+  const left=Math.max(0,150*60*1000-(Date.now()-S.start)),s=Math.floor(left/1000);
+  clock.textContent=left?`${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:'Freeze lifted';};
+tick();setInterval(tick,1000);
+
+/* ---------- route console ---------- */
+const VERBC={GET:'#39d98a',POST:'#f2b134',PATCH:'#a07cf0',PUT:'#5eb3f6',DELETE:'#ff6273',OPTIONS:'#2dd4ef'};
+const board=document.getElementById('board'),chips=document.getElementById('chips');
+function drawBoard(){
+  let s=`<defs><linearGradient id="cd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`;
+  s+=R.map((r,i)=>{const x=10+(i%3)*202,y=10+Math.floor(i/3)*156,done=!!S.solved[r.id],on=r.id===cur,vc=VERBC[r.verb];
+    return `<g class="rt" tabindex="0" role="button" data-id="${r.id}" aria-label="${esc(r.verb)} ${esc(r.room)}, ${esc(r.cat)}, ${r.pts} points${done?', cleared':', open'}">
+    <rect class="face" x="${x}" y="${y}" width="192" height="136" rx="5" fill="url(#cd)" stroke="${on?'var(--cyan)':'#232c39'}" stroke-width="${on?3:1}"/>
+    <rect x="${x}" y="${y}" width="192" height="4" rx="2" fill="${vc}"/>
+    <rect x="${x+14}" y="${y+18}" width="${r.verb.length*8.4+14}" height="19" rx="3" fill="${vc}"/>
+    <text x="${x+21}" y="${y+32}" font-size="11.5" font-weight="700" letter-spacing="0.6" style="fill:#05070a">${r.verb}</text>
+    <circle class="${done?'':'live'}" cx="${x+174}" cy="${y+27}" r="5" fill="${done?'#39d98a':'#ff6273'}"/>
+    <text x="${x+162}" y="${y+31}" text-anchor="end" font-size="11" font-weight="600" style="fill:${done?'var(--ok)':'var(--red)'}">${done?'200':'401'}</text>
+    <text x="${x+14}" y="${y+72}" font-size="21" font-weight="700" style="fill:var(--cink)">${esc(r.room)}</text>
+    <text x="${x+14}" y="${y+95}" font-size="12" style="fill:var(--csub)">${esc(r.cat)}</text>
+    <text x="${x+14}" y="${y+119}" font-size="12" style="fill:var(--csub)">${r.pts} pts</text>
+    ${done?`<text x="${x+178}" y="${y+119}" text-anchor="end" font-size="12" font-weight="700" style="fill:var(--ok)">CLEARED</text>`:''}
+    </g>`}).join('');
+  board.innerHTML=s;
+  chips.innerHTML=R.map(r=>`<button class="chip${S.solved[r.id]?' done':''}" role="tab" data-id="${r.id}" aria-current="${r.id===cur}">${esc(r.room)}</button>`).join('');
+  document.getElementById('sPts').textContent=score();document.getElementById('sMax').textContent=MAX;
+  document.getElementById('sBox').textContent=R.filter(r=>S.solved[r.id]).length+'/9';
+}
+const go=id=>{cur=id;history.replaceState(null,'','#'+id);drawBoard();drawFile();document.getElementById('file').scrollIntoView({block:'start',behavior:'smooth'})};
+board.addEventListener('click',e=>{const g=e.target.closest('.rt');if(g)go(g.dataset.id)});
+board.addEventListener('keydown',e=>{const g=e.target.closest('.rt');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id)});
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(R.some(r=>r.id===id)&&id!==cur)go(id)});
+
+/* ---------- evidence ---------- */
+const COPY={};
+const copyBtn=(id,label,text)=>{COPY[id]=text;return `<button class="b g s" data-copy="${id}" data-l="${label}">${label}</button>`};
+const ev=(t,b,c)=>`<div class="ev"><h3><span>${t}</span>${c||''}</h3>${b}</div>`;
+const verb=v=>`<span class="verb ${v.toLowerCase()}">${esc(v)}</span>`;
+const stat=s=>`<span class="sc s${String(s)[0]}">${esc(s)}</span>`;
+const tbl=(head,rows)=>`<div class="scroll"><table class="stack"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+const logTxt=D.rate.log.map(r=>`${r[0]}  ${r[1].padEnd(15)} ${r[2]}  code=${r[3]}  ${r[4]}`).join('\n');
+const reqTxt=D.auth.reqs.map(r=>`${r[0]}  received ${r[1]}\n  ${r[2]} ${r[3]}\n  x-ts:   ${r[4]}\n  x-sig:  ${r[6]}\n  body:   ${r[5]}`).join('\n\n');
+const schemaTxt='type Mutation {\n'+D.graphql.muts.map(m=>`  ${m[0]}(${m[1]}): ${m[2]}`).join('\n')+'\n}';
+const E={
+ inventory:()=>ev('Published specification &mdash; openapi.yaml, 14 operations',
+   tbl(['Operation','Method','Path','Scope'],D.inventory.spec.map(o=>`<tr><td class="n">${esc(o[0])}</td><td class="n">${verb(o[1])}</td><td class="n"><code>${esc(o[2])}</code></td><td class="n">${esc(o[3])}</td></tr>`).join('')))+
+   ev('Gateway route table &mdash; live, sorted by upstream',
+   tbl(['Route','Method','Path','Upstream','Hits/24h'],D.inventory.routes.map(r=>`<tr><td class="n">${esc(r[0])}</td><td class="n">${verb(r[1])}</td><td class="n"><code>${esc(r[2])}</code></td><td class="n">${esc(r[3])}</td><td class="r">${esc(r[4])}</td></tr>`).join('')),
+   copyBtn('rt','Copy routes',D.inventory.routes.map(r=>r.join('  ')).join('\n')))+
+   `<div class="memo"><b>Platform note, from the handover pack.</b> <code>/healthz</code> and
+   <code>/metrics</code> are platform probes. They are deliberately outside the product
+   specification and are not product routes; the load balancer and the metrics scraper are their
+   only callers. The vendor who built the gateway signed off the pilot with the line
+   &ldquo;<code>API{all_endpoints_are_authenticated}</code>&rdquo; in the acceptance notes, which
+   is the sort of claim this weekend exists to check.</div>`,
+ bola:()=>ev('Probe run &mdash; bearer tok_rider_4471, subject cus-4471',
+   tbl(['Probe','Method','Path','Status','Customer in the response body'],D.bola.probe.map(p=>`<tr><td class="n">${esc(p[0])}</td><td class="n">${verb(p[1])}</td><td class="n"><code>${esc(p[2])}</code></td><td class="n">${stat(p[3])}</td><td class="n">${esc(p[4])}</td></tr>`).join('')))+
+   `<div class="memo"><b>Where a reference comes from.</b> <code>RCP-</code> references are printed
+   on the shipping label, shown on the public tracking page and quoted in the confirmation email,
+   because the support team needs customers to be able to read one out over the phone. They were
+   never meant to be a credential. <code>RCP-7F2A19</code> came off a label photographed in the
+   warehouse.</div>`,
+ auth:()=>`<div class="memo"><b>Partner signing, as documented.</b> Every partner request carries
+   <code>x-ts</code> (unix seconds) and <code>x-sig</code>. The signature is
+   <code>HMAC-SHA256(secret, canonical)</code>, hex, lowercase, where the canonical string is the
+   method, the path and the timestamp, one per line:
+   <code>METHOD\\npath\\nx-ts</code>. The gateway recomputes it and rejects any request whose
+   signature does not match. It does not record which timestamps it has already seen, and the
+   partner secret for <code>ptr-18</code> is <code>${esc(D.auth.secret)}</code>.</div>`+
+   ev('Captured requests, Saturday morning',`<pre class="wrap tall">${esc(reqTxt)}</pre>`,copyBtn('rq','Copy captures',reqTxt))+
+   ev('Signing bench',`<p class="story" style="font-size:14.5px;margin:0 0 10px">Enter a canonical
+   string as <code>METHOD path timestamp</code>, space separated &mdash; the bench assembles the
+   newlines, signs it with the partner secret and tells you which captures carry that
+   signature.</p><div class="flag" style="margin-top:0"><input id="sin" placeholder="POST /v2/payouts 1766631242" autocomplete="off" spellcheck="false" aria-label="Canonical string"><button class="b g" id="sgo">Sign</button></div><p class="msg" id="smsg"></p><pre class="wrap" id="sout" hidden></pre>`),
+ bfla:()=>ev('Gateway authorisation policy',
+   tbl(['Route pattern','Method','Required scope'],D.bfla.policy.map(p=>`<tr><td class="n"><code>${esc(p[0])}</code></td><td class="n">${verb(p[1])}</td><td class="n">${esc(p[2])}</td></tr>`).join('')))+
+   `<div class="memo"><b>Gateway behaviour on no match.</b> A request that matches no rule is
+   forwarded upstream unchanged. This was set during the pilot so that a new endpoint could not
+   break the mobile app mid-release, and it has not been revisited.</div>`+
+   ev('Handler inventory &mdash; what the services behind the gateway implement',
+   tbl(['Handler','Method','Path','Does','Intended caller'],D.bfla.handlers.map(h=>`<tr><td class="n">${esc(h[0])}</td><td class="n">${verb(h[1])}</td><td class="n"><code>${esc(h[2])}</code></td><td>${esc(h[3])}</td><td class="n">${esc(h[4])}</td></tr>`).join('')))+
+   ev('Probe run &mdash; bearer tok_rider_4471, scope rider',
+   tbl(['Method','Path','Status','What came back'],D.bfla.probes.map(p=>`<tr><td class="n">${verb(p[0])}</td><td class="n"><code>${esc(p[1])}</code></td><td class="n">${stat(p[2])}</td><td>${esc(p[3])}</td></tr>`).join(''))),
+ mass:()=>ev('Rider model &mdash; fields, who may write them, how they are held',
+   tbl(['Field','Type','Writable by','Storage','Note'],D.mass.model.map(m=>`<tr><td class="n"><code>${esc(m[0])}</code></td><td class="n">${esc(m[1])}</td><td class="n">${esc(m[2])}</td><td class="n">${esc(m[3])}</td><td>${esc(m[4])}</td></tr>`).join('')))+
+   `<div class="memo"><b>Handler, as written.</b> <code>PATCH /v2/riders/{id}</code> loads the
+   record, calls <code>record.update(**body)</code> and returns the whole object. There is no
+   allowlist of writable keys, and the response is the same serialiser the admin console uses.
+   A rider editing their display name gets all twelve fields back.</div>`+
+   ev('Entitlement comparison &mdash; your test rider against a known staff account',
+   tbl(['Field','cus-4471 (ordinary)','cus-0007 (staff)'],D.mass.ent.map(e=>`<tr class="${e[1]!==e[2]?'flagged':''}"><td class="n"><code>${esc(e[0])}</code></td><td class="n">${esc(e[1])}</td><td class="n">${esc(e[2])}</td></tr>`).join('')))+
+   `<div class="memo"><b>Billing, as the fares team describes it.</b> &ldquo;The service fee is
+   waived when the record says the account is staff. We read that straight off the rider object on
+   every fare &mdash; we do not call out to anything, and we do not recompute it.&rdquo;</div>`,
+ rate:()=>`<div class="memo"><b>Endpoint configuration.</b> <code>POST /v2/auth/otp/verify</code>
+   &mdash; 5 attempts per source address per 60 seconds, enforced at the gateway. There is no
+   per-account counter and no lockout. Codes are four digits, valid for ten minutes, and a failed
+   attempt does not invalidate the code.</div>`+
+   ev(`Gateway log excerpt &mdash; ${D.rate.log.length} lines, 02:11 to 02:17`,`<pre class="tall">${esc(logTxt)}</pre>`,copyBtn('lg','Copy log',logTxt)),
+ graphql:()=>ev('Introspection result &mdash; the Mutation type, as the schema declares it',`<pre class="wrap">${esc(schemaTxt)}</pre>`,copyBtn('sc','Copy schema',schemaTxt))+
+   `<div class="memo"><b>Gateway policy for this route.</b> One rule:
+   <code>POST /graphql</code> requires scope <code>rider</code>. The gateway does not parse the
+   query document, so it cannot tell one mutation from another.</div>`+
+   ev('Mobile client query catalogue &mdash; operations the shipped app actually sends',
+   `<pre class="wrap">${esc(D.graphql.client.join('\n'))}</pre>`)+
+   ev('Resolver audit &mdash; grep for assert_scope across the resolver package',
+   tbl(['Resolver','Scope check found'],D.graphql.audit.map(a=>`<tr><td class="n"><code>${esc(a[0])}</code></td><td class="n"><code>${esc(a[1])}</code></td></tr>`).join('')),
+   copyBtn('au','Copy audit',D.graphql.audit.map(a=>a.join('  ')).join('\n'))),
+ cors:()=>`<div class="memo"><b>CORS, as configured.</b> When the request Origin passes the
+   allowlist check the API echoes it back in <code>Access-Control-Allow-Origin</code> and sends
+   <code>Access-Control-Allow-Credentials: true</code> with it. When it does not pass, neither
+   header is sent. The allowlist has two entries:
+   ${D.cors.allow.map(a=>`<code>${esc(a)}</code>`).join(' and ')}.</div>`+
+   ev('Preflight test harness &mdash; eight origins',
+   tbl(['Test','Origin sent','Allow-Origin returned','Allow-Credentials'],D.cors.pf.map(p=>`<tr><td class="n">${esc(p[0])}</td><td class="n"><code>${esc(p[1])}</code></td><td class="n"><code>${esc(p[2])}</code></td><td class="n">${esc(p[3])}</td></tr>`).join(''))),
+ handover:()=>ev('Sealed engagement report',`<pre class="wrap tall">${esc(D.handover.sealed)}</pre>`,copyBtn('sl','Copy',D.handover.sealed))+
+   ev('Unseal it',`<div class="flag" style="margin-top:0"><input id="sealkey" placeholder="cus-0000/field_name/mutation_name" autocomplete="off" spellcheck="false" aria-label="Seal key"><button class="b" id="unseal">Unseal</button></div><p class="msg" id="sealmsg"></p><pre class="wrap" id="sealout" hidden></pre>`)
+};
+
+/* ---------- endpoint view ---------- */
+const file=document.getElementById('file');
+function drawFile(){
+  const r=R.find(x=>x.id===cur),done=!!S.solved[r.id],hinted=!!S.hints[r.id];
+  file.innerHTML=`<h2>${esc(r.room)}</h2>
+  <div class="meta"><span>Category <b>${esc(r.cat)}</b></span><span>Worth <b>${r.pts} pts</b></span><span>Status <b>${done?'Cleared':'Open'}</b></span></div>
+  <p class="story">${esc(r.story)}</p><p class="task"><b>Task.</b> ${esc(r.task)}</p>
+  ${E[r.id]()}
+  <form class="flag" id="ff"><input id="fi" placeholder="API{...}" autocomplete="off" spellcheck="false" aria-label="Flag" ${done?'disabled value="Endpoint cleared"':''}><button class="b" ${done?'disabled':''}>Submit flag</button></form>
+  <p class="msg" id="fm"></p>
+  ${done?`<div class="lesson"><b>Debrief.</b> ${esc(r.lesson)}</div>`:''}
+  <div class="hint">${hinted||done?'':`<button class="b g" id="hb">Reveal hint (costs ${r.hc} pts)</button>`}</div>
+  ${hinted?`<div class="hintbox"><b>Hint.</b> ${esc(r.hint)}</div>`:''}`;
+  wire(r);
+}
+function wire(r){
+  document.getElementById('ff').addEventListener('submit',e=>{e.preventDefault();
+    const v=document.getElementById('fi').value.trim().toLowerCase(),m=document.getElementById('fm');if(!v)return;
+    if(H(v)===D.hashes[r.id]){S.solved[r.id]=Date.now();save();tick();drawBoard();drawFile();
+      const f=document.getElementById('fm');f.className='msg ok';f.textContent=`Confirmed. ${r.room} cleared.`}
+    else{m.className='msg no';m.textContent=H(v)===D.bait?'That string is the gateway vendor\u2019s acceptance note, not a finding. It was the claim you were sent here to disprove.':'Negative. Not the flag for this endpoint.'}});
+  const hb=document.getElementById('hb');if(hb)hb.addEventListener('click',()=>{S.hints[r.id]=true;save();drawBoard();drawFile()});
+  file.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(COPY[b.dataset.copy]);b.textContent='Copied'}catch(e){b.textContent='Copy blocked; select by hand'}
+    setTimeout(()=>b.textContent=b.dataset.l,1600)}));
+  if(r.id==='auth')wireSign();
+  if(r.id==='handover')wireFinal();
+}
+function wireSign(){
+  const run=()=>{const v=document.getElementById('sin').value.trim(),m=document.getElementById('smsg'),po=document.getElementById('sout');
+    const p=v.split(/\s+/);
+    if(p.length!==3){m.className='msg no';m.textContent='Three parts, space separated: METHOD path timestamp.';po.hidden=true;return}
+    const [meth,path,ts]=p;
+    if(!/^\d+$/.test(ts)){m.className='msg no';m.textContent='The timestamp is x-ts, unix seconds \u2014 digits only.';po.hidden=true;return}
+    const canon=meth.toUpperCase()+'\n'+path+'\n'+ts;
+    const sig=hex(hmac(te.encode(D.auth.secret),te.encode(canon)));
+    const hits=D.auth.reqs.filter(q=>q[6]===sig).map(q=>`${q[0]} (received ${q[1]})`);
+    po.hidden=false;
+    po.textContent='canonical string (newlines shown as \\n)\n  '+canon.replace(/\n/g,'\\n')+
+      '\n\nx-sig\n  '+sig+'\n\ncaptures carrying this signature\n  '+(hits.length?hits.join('\n  '):'none');
+    m.className=hits.length?'msg ok':'msg no';
+    m.textContent=hits.length===1?`Signature valid, and exactly one capture carries it.`
+      :hits.length>1?`Signature valid, and ${hits.length} captures carry it. One of them is not the partner\u2019s.`
+      :'Signature computed. No capture carries it.';};
+  document.getElementById('sgo').addEventListener('click',run);
+  document.getElementById('sin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+}
+function wireFinal(){
+  const run=()=>{const key=document.getElementById('sealkey').value.trim().toLowerCase(),c=unhex(D.handover.sealed),out=new Uint8Array(c.length);
+    for(let i=0;i<c.length;i+=32){const k=sha256(te.encode(key+'|'+(i/32)));for(let j=0;j<32&&i+j<c.length;j++)out[i+j]=c[i+j]^k[j]}
+    const txt=new TextDecoder().decode(out),m=document.getElementById('sealmsg'),po=document.getElementById('sealout');
+    if(txt.startsWith('UNDOCUMENTED')){m.className='msg ok';m.textContent='Report unsealed.';po.hidden=false;po.textContent=txt}
+    else{m.className='msg no';m.textContent='Seal holds. Wrong key.';po.hidden=true}};
+  document.getElementById('unseal').addEventListener('click',run);
+  document.getElementById('sealkey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+}
+
+/* ---------- reset and theme ---------- */
+document.getElementById('reset').addEventListener('click',()=>{
+  if(!confirm('Clear every cleared endpoint, hint and the freeze clock in this browser?'))return;
+  S={solved:{},hints:{},start:Date.now()};save();tick();drawBoard();drawFile()});
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement,now=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.dataset.theme=now==='dark'?'light':'dark'});
+
+drawBoard();drawFile();
+</script>
+</body>
+</html>
